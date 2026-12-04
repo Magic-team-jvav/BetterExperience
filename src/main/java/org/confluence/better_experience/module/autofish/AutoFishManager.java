@@ -21,15 +21,19 @@ import org.confluence.better_experience.intergration.OptionalMod;
 import org.confluence.better_experience.mixed.IFishingHook;
 import org.confluence.lib.ConfluenceMagicLib;
 import org.confluence.mod.common.entity.fishing.FishingSession;
-import org.confluence.mod.common.init.item.AccessoryItems;
 import org.confluence.terra_curio.common.item.curio.BaseCurioItem;
-import org.confluence.terra_curio.util.TCUtils;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
 public class AutoFishManager {
+    public static int bobberVariant(ItemStack accessory) {
+        if (!OptionalMod.CONFLUENCE.isLoaded() || !OptionalMod.TERRA_CURIO.isLoaded() || accessory.isEmpty()) return -1;
+        return accessory.getItem() instanceof org.confluence.mod.common.item.accessory.FishingBobber bobber
+            ? bobber.variant.getId() : -1;
+    }
+
     public static List<ItemStack> catchItems(ServerPlayer player, ServerLevel level, BlockPos machine,
                                              Vec3 target, ItemStack pole, ItemStack bait, ItemStack accessory) {
         return OptionalMod.CONFLUENCE.isLoaded()
@@ -76,11 +80,6 @@ public class AutoFishManager {
             FishingSession session = new FishingSession(player, pole, InteractionHand.MAIN_HAND);
             ((MachineFishingSession) (Object) session).betterExperience$setMachineBait(bait.copyWithCount(1));
             org.confluence.mod.mixed.IFishingHook.of(hook).confluence$setFishingSession(session);
-            if (pole.is(org.confluence.mod.common.init.item.FishingPoleItems.HOTLINE_FISHING_HOOK)
-                || bait.is(org.confluence.mod.common.init.ModTags.Items.LAVA_PROOF_BAIT)
-                || TCUtils.hasType(player, AccessoryItems.LAVAPROOF$FISHING$HOOK)) {
-                org.confluence.mod.mixed.IFishingHook.of(hook).confluence$setIsLavaHook();
-            }
             hook.retrieve(pole);
             return simulation.betterExperience$getItems().stream().map(ItemStack::copy).toList();
         } finally {

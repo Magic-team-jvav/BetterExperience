@@ -65,6 +65,13 @@ public final class ExpandedStacking {
         return !stack.isEmpty() && !stack.isDamageableItem() && (original > 1 || PotionEffectRules.isPotion(stack));
     }
 
+    public static boolean usesLargeGroundPiles(ItemStack stack) {
+        int original = originalLimit(stack);
+        if (!supports(stack, original)) return false;
+        int effective = stack.getMaxStackSize();
+        return effective > 64 || enabled() && effective > original;
+    }
+
     public static int limit(ItemStack stack, int original) {
         if (!supports(stack, original)) return original;
         var options = WorldOptions.currentValues();

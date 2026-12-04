@@ -8,9 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ChestMenu;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.confluence.better_experience.menu.AutoFishMenu;
-import org.confluence.better_experience.networks.c2s.ServerBoundPacketC2S;
 
 public class AutoFishScreen extends ContainerScreen {
     private static final ResourceLocation CHEST_TEXTURE =
@@ -24,25 +22,19 @@ public class AutoFishScreen extends ContainerScreen {
         fishingMenu = (AutoFishMenu) menu;
     }
 
-    private boolean active() {
-        return fishingMenu.state() != 0;
-    }
-
-    private Component toggleLabel() {
-        return Component.translatable(active() ? "better_experience.autofish.stop" : "better_experience.autofish.start");
-    }
-
-    private Component status() {
-        if (fishingMenu.state() == 2) return Component.translatable("better_experience.autofish.running");
-        if (fishingMenu.state() == 1) return Component.translatable("better_experience.autofish.waiting");
-        return Component.translatable(fishingMenu.readiness().translationKey());
+    private static boolean running(AutoFishMenu.Status status) {
+        return status == AutoFishMenu.Status.RUNNING || status == AutoFishMenu.Status.WAITING;
     }
 
     @Override
     protected void init() {
         super.init();
-        toggle = addRenderableWidget(Button.builder(toggleLabel(), button ->
-                PacketDistributor.sendToServer(new ServerBoundPacketC2S(active() ? 2 : 1)))
+        toggle = addRenderableWidget(Button.builder(Component.empty(), button -> {
+                if (minecraft.gameMode != null) {
+                    int action = running(fishingMenu.status()) ? AutoFishMenu.STOP : AutoFishMenu.START;
+                    minecraft.gameMode.handleInventoryButtonClick(fishingMenu.containerId, action);
+                }
+            })
             .bounds(leftPos + 118, topPos + 3, 51, 13).build());
         refreshControls();
     }
@@ -54,9 +46,12 @@ public class AutoFishScreen extends ContainerScreen {
     }
 
     private void refreshControls() {
-        toggle.setMessage(toggleLabel());
-        toggle.active = active() || fishingMenu.readiness() == AutoFishMenu.Readiness.READY;
-        toggle.setTooltip(Tooltip.create(status()));
+        var status = fishingMenu.status();
+        boolean running = running(status);
+        toggle.visible = status != AutoFishMenu.Status.PENDING;
+        toggle.active = running || status == AutoFishMenu.Status.READY;
+        toggle.setMessage(Component.translatable(running ? "better_experience.autofish.stop" : "better_experience.autofish.start"));
+        if (toggle.visible) toggle.setTooltip(Tooltip.create(Component.translatable(status.translationKey())));
     }
 
     @Override

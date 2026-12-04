@@ -9,7 +9,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.confluence.better_experience.Better_experience;
-import org.confluence.better_experience.block.AutoFishBlock;
 import org.confluence.better_experience.intergration.OptionalMod;
 import org.confluence.better_experience.item.ShimmerShip;
 import org.confluence.better_experience.menu.PotionBagMenu;
@@ -41,19 +40,7 @@ public record ServerBoundPacketC2S(int code) implements CustomPacketPayload {
                 ShimmerShip.open(player);
                 return;
             }
-            if (packet.code == 1) {
-                // 自动钓鱼机器开始
-                if (player.containerMenu instanceof org.confluence.better_experience.menu.AutoFishMenu menu
-                    && menu.stillValid(player) && menu.getContainer() instanceof AutoFishBlock.AutoFishMachineEntity entity) {
-                    entity.tryStart(player);
-                }
-            } else if (packet.code == 2) {
-                // 自动钓鱼机器停止
-                if (player.containerMenu instanceof org.confluence.better_experience.menu.AutoFishMenu menu
-                    && menu.stillValid(player) && menu.getContainer() instanceof AutoFishBlock.AutoFishMachineEntity entity) {
-                    entity.stop();
-                }
-            } else if (packet.code == 4) {
+            if (packet.code == 4) {
                 // 一键堆叠
                 StorageManager.saveAll(player);
             } else if (packet.code == 5) {

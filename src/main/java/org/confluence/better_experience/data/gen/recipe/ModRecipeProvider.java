@@ -10,6 +10,7 @@ import net.minecraft.world.level.ItemLike;
 import net.neoforged.neoforge.common.conditions.ModLoadedCondition;
 import net.neoforged.neoforge.common.conditions.NotCondition;
 import org.confluence.better_experience.Better_experience;
+import org.confluence.better_experience.data.gen.tag.ModItemTagsProvider;
 import org.confluence.better_experience.init.ModBlocks;
 import org.confluence.better_experience.init.ModItems;
 import org.confluence.better_experience.intergration.OptionalMod;
@@ -45,20 +46,14 @@ public class ModRecipeProvider extends RecipeProvider {
             .unlockedBy("has_gold_block", has(Items.GOLD_BLOCK))
             .save(recipeOutput, Better_experience.space("enchanted_golden_apple"));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.AUTO_FISH_BLOCK)
-            .pattern("aaa")
-            .pattern("bcb")
-            .pattern("ddd")
-            .define('a', Items.GOLD_INGOT)
-            .define('b', Items.REDSTONE)
-            .define('c', Items.CHEST)
-            .define('d', Items.IRON_INGOT)
-            .unlockedBy("has_gold_ingot", has(Items.GOLD_INGOT))
-            .save(recipeOutput);
+        autoFisher(Ingredient.of(Items.CONDUIT)).unlockedBy("has_conduit", has(Items.CONDUIT)).save(standalone);
 
         // 联动配方引用汇流物品和配方类型，需要在加载汇流时生成。
         if (OptionalMod.CONFLUENCE.isLoaded()) {
-            RecipeOutput confluenceOnly = recipeOutput.withConditions(new ModLoadedCondition("confluence"));
+            RecipeOutput confluenceOnly = recipeOutput.withConditions(confluence);
+            autoFisher(Ingredient.of(ModItemTagsProvider.ANGLER_REWARDS))
+                .unlockedBy("has_angler_reward", has(ModItemTagsProvider.ANGLER_REWARDS))
+                .save(confluenceOnly, Better_experience.space("confluence/auto_fish_block"));
             ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.BOTTLED_SHIP)
                 .requires(Items.GLASS_BOTTLE).requires(Items.OAK_BOAT)
                 .unlockedBy("has_glass_bottle", has(Items.GLASS_BOTTLE)).save(confluenceOnly);
@@ -110,6 +105,13 @@ public class ModRecipeProvider extends RecipeProvider {
             .define('a', Items.ARROW).define('l', Items.LEATHER)
             .unlockedBy("has_chain", has(Items.CHAIN)).save(recipeOutput);
 
+    }
+
+    private ShapedRecipeBuilder autoFisher(Ingredient core) {
+        return ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.AUTO_FISH_BLOCK)
+            .pattern("ggg").pattern("rcr").pattern("iii")
+            .define('g', Items.GOLD_INGOT).define('r', Items.REDSTONE)
+            .define('c', core).define('i', Items.IRON_INGOT);
     }
 
     private void staff(RecipeOutput output, String prefix, ItemLike result, ItemLike head, ItemLike handle) {

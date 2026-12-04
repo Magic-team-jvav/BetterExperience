@@ -3,10 +3,7 @@ package org.confluence.better_experience.client.event;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.neoforged.neoforge.client.event.*;
 import org.confluence.better_experience.Better_experience;
 import org.confluence.better_experience.client.StaffKeyMappings;
 import org.confluence.better_experience.client.buffer.StaffHighlightShader;
@@ -28,6 +25,11 @@ public class ClientModEvent {
     @SubscribeEvent
     public static void registerStaffShader(RegisterShadersEvent event) throws IOException {
         StaffHighlightShader.register(event);
+    }
+
+    @SubscribeEvent
+    public static void registerFishingRodModel(ModelEvent.RegisterAdditional event) {
+        event.register(AutoFishBlockRenderer.CAST_ROD_MODEL);
     }
 
     @SubscribeEvent

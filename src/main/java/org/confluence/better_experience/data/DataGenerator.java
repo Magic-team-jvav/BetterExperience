@@ -12,6 +12,7 @@ import org.confluence.better_experience.data.gen.ModLanguageProvider;
 import org.confluence.better_experience.data.gen.loot.ModLootTableProvider;
 import org.confluence.better_experience.data.gen.recipe.ModRecipeProvider;
 import org.confluence.better_experience.data.gen.tag.ModBlockTagsProvider;
+import org.confluence.better_experience.data.gen.tag.ModItemTagsProvider;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -28,6 +29,7 @@ public class DataGenerator {
         boolean server = event.includeServer();
         ModBlockTagsProvider blockTagsProvider = new ModBlockTagsProvider(output, lookup, helper);
         generator.addProvider(server, blockTagsProvider);
+        generator.addProvider(server, new ModItemTagsProvider(output, lookup, blockTagsProvider.contentsGetter(), helper));
         generator.addProvider(server, new ModRecipeProvider(output, lookup));
         generator.addProvider(server, ModLootTableProvider.getProvider(output, lookup));
 

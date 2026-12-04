@@ -10,6 +10,7 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.item.ItemStack;
+import org.confluence.better_experience.block.AutoFishBlock;
 import org.confluence.better_experience.init.ModMenus;
 import org.confluence.better_experience.intergration.OptionalMod;
 import org.confluence.mod.common.item.fishing.IBait;
@@ -17,6 +18,8 @@ import org.confluence.terra_curio.common.item.curio.BaseCurioItem;
 import org.jetbrains.annotations.NotNull;
 
 public class AutoFishMenu extends ChestMenu {
+    public static final int START = 0;
+    public static final int STOP = 1;
     private static final int ROWS = 6;
     public static final int CATCH_SLOTS = ROWS * 9;
     public static final int ROD_SLOT = CATCH_SLOTS;
@@ -26,13 +29,13 @@ public class AutoFishMenu extends ChestMenu {
     public static final int EQUIPMENT_MENU_START = CATCH_SLOTS + 36;
     public static final int EQUIPMENT_COUNT = 3;
 
-    public enum Readiness {
+    public enum Status {
         PENDING("pending"), READY("ready"), DISABLED("disabled"), MISSING_WATER("missing_water"),
-        MISSING_ROD("missing_rod");
+        MISSING_ROD("missing_rod"), WAITING("waiting"), RUNNING("running");
 
         private final String key;
 
-        Readiness(String key) {
+        Status(String key) {
             this.key = key;
         }
 
@@ -41,27 +44,36 @@ public class AutoFishMenu extends ChestMenu {
         }
     }
 
-    private static final Readiness[] READINESS = Readiness.values();
+    private static final Status[] STATUSES = Status.values();
     private final ContainerData access;
 
-    public int state() {
-        return access.get(0);
+    public Status status() {
+        int index = access.get(0);
+        return index >= 0 && index < STATUSES.length ? STATUSES[index] : Status.PENDING;
     }
 
-    public Readiness readiness() {
-        int index = access.get(1);
-        return index >= 0 && index < READINESS.length ? READINESS[index] : Readiness.PENDING;
+    @Override
+    public boolean clickMenuButton(Player player, int button) {
+        if (player.level().isClientSide || !stillValid(player)
+            || !(getContainer() instanceof AutoFishBlock.AutoFishMachineEntity machine)) return false;
+        return switch (button) {
+            case START -> machine.tryStart(player);
+            case STOP -> {
+                machine.stop();
+                yield true;
+            }
+            default -> false;
+        };
     }
-
 
     public AutoFishMenu(int containerId, Inventory playerInventory) {
-        this(containerId, playerInventory, new SimpleContainer(STORAGE_SLOTS), new SimpleContainerData(2));
+        this(containerId, playerInventory, new SimpleContainer(STORAGE_SLOTS), new SimpleContainerData(1));
 
     }
 
     public AutoFishMenu(int containerId, Inventory playerInventory, Container container, ContainerData pAccess) {
         super(ModMenus.AUTO_FISH_MENU.get(), containerId, playerInventory, container, ROWS);
-        checkContainerDataCount(pAccess, 2);
+        checkContainerDataCount(pAccess, 1);
         this.access = pAccess;
         for (int index = 0; index < EQUIPMENT_COUNT; index++) {
             int equipment = index;

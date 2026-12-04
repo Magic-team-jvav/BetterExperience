@@ -12,6 +12,8 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -20,9 +22,11 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.BlockState;
@@ -32,7 +36,9 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import org.confluence.better_experience.Better_experience;
 import org.confluence.better_experience.client.renderer.SimpleGeoItemRenderer;
 import org.confluence.better_experience.init.ModBlocks;
@@ -127,65 +133,56 @@ public class AutoFishBlock extends BaseEntityBlock {
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(@NotNull Level pLevel, @NotNull BlockState pState, @NotNull BlockEntityType<T> pBlockEntityType) {
         return createTickerHelper(pBlockEntityType, ModBlocks.AUTO_FISH_BLOCK_ENTITY.get(), (level, pos, state, entity) -> {
             if (level instanceof ServerLevel serverLevel) entity.serverTick(serverLevel);
-            else entity.cacheTime = Math.max(0, entity.cacheTime - 1);
         });
     }
 
     public static class AutoFishMachineEntity extends ChestBlockEntity implements GeoBlockEntity, WorldlyContainer {
 
 
-        int ticks = 0;
-        // 上一次上钩时间
-        int lastTick = 0;
-        // 下次上钩时间
-        public int fishingTime = 0;
-        public int cacheTime;// 客户端记录时间
-
-        Player owner;
-        UUID ownerUUID;
-        // 水中鱼钩位置
-        Vec3 target;
-        /**
-         * 简单状态：
-         * <p>0：未开始
-         * <p>1：尝试启动
-         * <p>2：运行中
-         */
-        public int isStarted = 0;
+        private @Nullable UUID ownerId;
+        private @Nullable FishingCycle cycle;
         private final ContainerData dataAccess;
+        private final int[] catchSlots;
 
-        int[] face;
+        public record FishingCycle(ItemStack rod, int bobberVariant, long startTime, int duration,
+                                   Vec3 landing, float startingYaw) {
+            public float elapsed(long gameTime, float partialTick) {
+                return Mth.clamp(gameTime - startTime + partialTick, 0, duration);
+            }
 
-        public int getState() {
-            return isStarted;
+            public float landingYaw(BlockPos machine) {
+                return yawTowards(landing.subtract(Vec3.atBottomCenterOf(machine)));
+            }
+        }
+
+        public @Nullable FishingCycle fishingCycle() {
+            return cycle;
         }
 
         public AutoFishMachineEntity(BlockPos pos, BlockState blockState) {
             super(ModBlocks.AUTO_FISH_BLOCK_ENTITY.get(), pos, blockState);
 
             this.dataAccess = new ContainerData() {
+                @Override
                 public int get(int id) {
-                    return switch (id) {
-                        case 0 -> isStarted;
-                        case 1 -> readiness().ordinal();
-                        default -> 0;
-                    };
+                    return status().ordinal();
                 }
 
+                @Override
                 public void set(int id, int value) {
-                    if (id == 0) isStarted = value;
-
+                    // 服务端根据机器状态计算，客户端菜单使用自己的数据槽。
                 }
 
+                @Override
                 public int getCount() {
-                    return 2;
+                    return 1;
                 }
             };
 
             if (this.getItems().size() < getContainerSize()) {
                 this.setItems(NonNullList.withSize(getContainerSize(), ItemStack.EMPTY));
             }
-            face = IntStream.range(0, AutoFishMenu.CATCH_SLOTS).toArray();
+            catchSlots = IntStream.range(0, AutoFishMenu.CATCH_SLOTS).toArray();
             this.openersCounter = new ContainerOpenersCounter() {
                 protected void onOpen(Level level, BlockPos blockPos, BlockState state) {
 
@@ -211,34 +208,42 @@ public class AutoFishBlock extends BaseEntityBlock {
         }
 
         public void serverTick(ServerLevel serverLevel) {
-            if (isStarted == 0) return;
-            if (!WorldOptions.enabled(serverLevel, WorldOptions.Feature.AUTO_FISHING)) {
+            if (ownerId == null) return;
+            ItemStack rod = equippedRod();
+            if (!WorldOptions.enabled(serverLevel, WorldOptions.Feature.AUTO_FISHING)
+                || !hasWaterBelow() || !(rod.getItem() instanceof FishingRodItem)) {
                 stop();
                 return;
             }
-            if (ownerUUID == null && owner != null) ownerUUID = owner.getUUID();
-            owner = ownerUUID == null ? null : serverLevel.getServer().getPlayerList().getPlayer(ownerUUID);
+
+            ServerPlayer owner = serverLevel.getServer().getPlayerList().getPlayer(ownerId);
             if (owner == null || !owner.isAlive() || owner.level() != serverLevel) {
-                if (isStarted != 1) {
-                    isStarted = 1;
-                    updateState();
+                if (cycle != null || getBlockState().getValue(TURN)) setCycle(null);
+                return;
+            }
+
+            if (cycle == null) {
+                startCycle(serverLevel, rod);
+                return;
+            }
+            if (!isWaterSource(serverLevel, BlockPos.containing(cycle.landing().add(0, -0.10, 0)))) {
+                startCycle(serverLevel, rod);
+                return;
+            }
+            if (cycle.elapsed(serverLevel.getGameTime(), 0) < cycle.duration()) {
+                int bobberVariant = equippedBobber();
+                if (!ItemStack.matches(cycle.rod(), rod) || cycle.bobberVariant() != bobberVariant) {
+                    setCycle(new FishingCycle(rod.copy(), bobberVariant, cycle.startTime(), cycle.duration(),
+                        cycle.landing(), cycle.startingYaw()));
                 }
                 return;
             }
-            if (isStarted == 1 && !tryStart(owner)) return;
             boolean confluence = OptionalMod.CONFLUENCE.isLoaded();
-            ItemStack rod = confluence ? getItem(AutoFishMenu.ROD_SLOT) : Items.FISHING_ROD.getDefaultInstance();
-            target = fishingTarget();
-            if (!(rod.getItem() instanceof FishingRodItem) || target == null) {
-                stop();
-                return;
-            }
-            if (++ticks - lastTick < fishingTime) return;
             ItemStack bait = confluence ? getItem(AutoFishMenu.BAIT_SLOT) : ItemStack.EMPTY;
             ItemStack accessory = confluence ? getItem(AutoFishMenu.ACCESSORY_SLOT) : ItemStack.EMPTY;
             try {
-                for (ItemStack caught : AutoFishManager.catchItems((net.minecraft.server.level.ServerPlayer) owner,
-                    serverLevel, worldPosition, target, rod, bait, accessory)) {
+                for (ItemStack caught : AutoFishManager.catchItems(owner,
+                    serverLevel, worldPosition, cycle.landing().add(0, -0.16, 0), rod, bait, accessory)) {
                     ItemStack item = caught.copy();
                     insertCatch(item);
                     if (!item.isEmpty()) Containers.dropItemStack(serverLevel, worldPosition.getX() + 0.5,
@@ -252,9 +257,7 @@ public class AutoFishBlock extends BaseEntityBlock {
                 stop();
                 return;
             }
-            lastTick = ticks;
-            fishingTime = 20;
-            updateState();
+            startCycle(serverLevel, rod);
         }
 
         public void insertCatch(ItemStack item) {
@@ -272,66 +275,108 @@ public class AutoFishBlock extends BaseEntityBlock {
             setChanged();
         }
 
-        private AutoFishMenu.Readiness readiness() {
+        private AutoFishMenu.Status status() {
+            if (cycle != null) return AutoFishMenu.Status.RUNNING;
+            if (ownerId != null) return AutoFishMenu.Status.WAITING;
+            return startReadiness();
+        }
+
+        private AutoFishMenu.Status startReadiness() {
             if (level == null || !WorldOptions.enabled(level, WorldOptions.Feature.AUTO_FISHING)) {
-                return AutoFishMenu.Readiness.DISABLED;
+                return AutoFishMenu.Status.DISABLED;
             }
-            if (fishingTarget() == null) return AutoFishMenu.Readiness.MISSING_WATER;
-            if (OptionalMod.CONFLUENCE.isLoaded() && !(getItem(AutoFishMenu.ROD_SLOT).getItem() instanceof FishingRodItem)) {
-                return AutoFishMenu.Readiness.MISSING_ROD;
-            }
-            return AutoFishMenu.Readiness.READY;
+            if (!hasWaterBelow()) return AutoFishMenu.Status.MISSING_WATER;
+            if (!(equippedRod().getItem() instanceof FishingRodItem)) return AutoFishMenu.Status.MISSING_ROD;
+            return AutoFishMenu.Status.READY;
         }
 
         public boolean tryStart(Player player) {
-            if (player == null || level == null || level.isClientSide || player.level() != level) return false;
-            if (readiness() != AutoFishMenu.Readiness.READY) {
-                stop();
-                return false;
-            }
-            owner = player;
-            ownerUUID = player.getUUID();
-            lastTick = ticks;
-            fishingTime = 20;
-            isStarted = 2;
-            updateState();
+            if (!(level instanceof ServerLevel serverLevel) || player.level() != level
+                || !player.isAlive() || ownerId != null || startReadiness() != AutoFishMenu.Status.READY) return false;
+            ownerId = player.getUUID();
+            startCycle(serverLevel, equippedRod());
             return true;
         }
 
         public void stop() {
-            this.isStarted = 0;
-            this.dataAccess.set(0, 0);
-            target = null;
-            updateState();
+            ownerId = null;
+            setCycle(null);
         }
 
-        public void updateState() {
-            setChanged();
-            if (level instanceof ServerLevel sl) {
-                BlockState before = getBlockState();
-                BlockState after = before.setValue(TURN, isStarted == 2);
-                if (before != after) sl.setBlock(worldPosition, after, 3);
-                sl.sendBlockUpdated(worldPosition, before, after, 2);
-            }
+        private void startCycle(ServerLevel level, ItemStack rod) {
+            Direction facing = getBlockState().getValue(FACING);
+            float startYaw = cycle == null ? 180 - facing.toYRot() : cycle.landingYaw(worldPosition);
+            Vec3 landing = chooseLanding(level, facing);
+            setCycle(new FishingCycle(rod.copy(), equippedBobber(), level.getGameTime(),
+                20 * (12 + level.random.nextInt(13)), landing, startYaw));
         }
 
-        private @Nullable Vec3 fishingTarget() {
-            if (level == null) return null;
-            BlockPos pos = this.getBlockPos();
-            // 独立版只在机器正下方寻找原版可钓鱼的水。
-            boolean confluence = OptionalMod.CONFLUENCE.isLoaded();
-            for (int i = 1; i < 4; i++) {
-                BlockState state = level.getBlockState(pos.below(i));
-                boolean fishable = state.getFluidState().is(net.minecraft.tags.FluidTags.WATER)
-                    || confluence && (state.getFluidState().is(net.minecraft.tags.FluidTags.LAVA)
-                    || state.is(org.confluence.mod.common.init.block.ModBlocks.SHIMMER)
-                    || state.is(org.confluence.mod.common.init.block.ModBlocks.HONEY));
-                if (fishable) {
-                    return new Vec3(pos.getX() + 0.5, pos.getY() - i, pos.getZ() + 0.5);
+        private Vec3 chooseLanding(ServerLevel level, Direction facing) {
+            BlockPos base = worldPosition.below();
+            Vec3 castOrigin = Vec3.atBottomCenterOf(worldPosition).add(0, 2, 0);
+            BlockPos previous = cycle == null ? base : BlockPos.containing(cycle.landing().add(0, -0.10, 0));
+            Vec3 selected = null;
+            Vec3 previousLanding = null;
+            int candidates = 0;
+            for (BlockPos pos : BlockPos.betweenClosed(base.offset(-3, 0, -3), base.offset(3, 0, 3))) {
+                if (pos.equals(base) || pos.distSqr(base) > 9 || !level.hasChunkAt(pos)
+                    || !isWaterSource(level, pos) || !level.getBlockState(pos.above()).isAir()) continue;
+                double surface = pos.getY() + level.getFluidState(pos).getHeight(level, pos);
+                Vec3 point = new Vec3(pos.getX() + 0.25 + level.random.nextDouble() * 0.5, surface + 0.04,
+                    pos.getZ() + 0.25 + level.random.nextDouble() * 0.5);
+                Vec3 approach = new Vec3(point.x, castOrigin.y, point.z);
+                if (!clearCastPath(level, castOrigin, approach) || !clearCastPath(level, approach, point)) continue;
+                if (pos.equals(previous)) {
+                    previousLanding = point;
+                } else if (level.random.nextInt(++candidates) == 0) {
+                    selected = point;
                 }
             }
+            if (selected != null) return selected;
+            if (previousLanding != null) return previousLanding;
+            double surface = base.getY() + level.getFluidState(base).getHeight(level, base);
+            return new Vec3(base.getX() + 0.5, surface + 0.04, base.getZ() + 0.5)
+                .add(Vec3.atLowerCornerOf(facing.getNormal()).scale(0.49));
+        }
 
-            return null;
+        private static float yawTowards(Vec3 direction) {
+            return (float) Math.toDegrees(Math.atan2(-direction.x, -direction.z));
+        }
+
+        private static boolean clearCastPath(ServerLevel level, Vec3 start, Vec3 end) {
+            return level.clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+                CollisionContext.empty())).getType() == HitResult.Type.MISS;
+        }
+
+        private void setCycle(@Nullable FishingCycle next) {
+            cycle = next;
+            setChanged();
+            if (level instanceof ServerLevel serverLevel) {
+                BlockState before = getBlockState();
+                BlockState after = before.setValue(TURN, next != null);
+                if (before != after) {
+                    serverLevel.setBlock(worldPosition, after, Block.UPDATE_ALL);
+                } else {
+                    serverLevel.sendBlockUpdated(worldPosition, before, after, Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+
+        private ItemStack equippedRod() {
+            return OptionalMod.CONFLUENCE.isLoaded() ? getItem(AutoFishMenu.ROD_SLOT) : Items.FISHING_ROD.getDefaultInstance();
+        }
+
+        private int equippedBobber() {
+            return AutoFishManager.bobberVariant(getItem(AutoFishMenu.ACCESSORY_SLOT));
+        }
+
+        private boolean hasWaterBelow() {
+            return level != null && isWaterSource(level, worldPosition.below());
+        }
+
+        private static boolean isWaterSource(Level level, BlockPos pos) {
+            BlockState state = level.getBlockState(pos);
+            return state.is(Blocks.WATER) && state.getFluidState().isSource();
         }
 
         @Override
@@ -351,45 +396,50 @@ public class AutoFishBlock extends BaseEntityBlock {
 
         @Override
         public void onDataPacket(@NotNull Connection net, @NotNull ClientboundBlockEntityDataPacket pkt, HolderLookup.@NotNull Provider lookupProvider) {
-            super.onDataPacket(net, pkt, lookupProvider);
-            CompoundTag tag = pkt.getTag();
-            isStarted = tag.getInt("started");
-            fishingTime = tag.getInt("fishTime");
-            cacheTime = fishingTime;
-            if (tag.contains("owner")) {
-                this.ownerUUID = tag.getUUID("owner");
-            }
+            handleUpdateTag(pkt.getTag(), lookupProvider);
+        }
+
+        @Override
+        public void handleUpdateTag(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider lookupProvider) {
+            ItemStack rod = ItemStack.parseOptional(lookupProvider, tag.getCompound("rod"));
+            int duration = tag.getInt("duration");
+            int bobberVariant = tag.contains("bobberVariant") ? tag.getInt("bobberVariant") : -1;
+            Vec3 landing = new Vec3(tag.getDouble("castX"), tag.getDouble("castY"), tag.getDouble("castZ"));
+            cycle = rod.isEmpty() || duration <= 0 ? null
+                : new FishingCycle(rod, bobberVariant, tag.getLong("startTime"), duration, landing, tag.getFloat("startingYaw"));
         }
 
         @Override
         protected void loadAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
             this.setItems(NonNullList.withSize(getContainerSize(), ItemStack.EMPTY));
             super.loadAdditional(tag, registries);
-            isStarted = tag.getInt("started") == 0 ? 0 : 1;
-            owner = null;
-            ownerUUID = null;
-            ticks = 0;
-            lastTick = 0;
-            fishingTime = 20;
-            if (tag.contains("owner")) {
-                this.ownerUUID = tag.getUUID("owner");
-            }
+            cycle = null;
+            ownerId = tag.getInt("started") != 0 && tag.hasUUID("owner") ? tag.getUUID("owner") : null;
         }
 
         @Override
         public @NotNull CompoundTag getUpdateTag(HolderLookup.@NotNull Provider registries) {
-            CompoundTag tag = super.getUpdateTag(registries);
-            tag.putInt("started", isStarted);
-            tag.putInt("fishTime", fishingTime);
-            if (ownerUUID != null) tag.putUUID("owner", ownerUUID);
+            CompoundTag tag = new CompoundTag();
+            if (cycle != null) {
+                tag.put("rod", cycle.rod().save(registries));
+                tag.putInt("bobberVariant", cycle.bobberVariant());
+                tag.putLong("startTime", cycle.startTime());
+                tag.putInt("duration", cycle.duration());
+                tag.putDouble("castX", cycle.landing().x);
+                tag.putDouble("castY", cycle.landing().y);
+                tag.putDouble("castZ", cycle.landing().z);
+                tag.putFloat("startingYaw", cycle.startingYaw());
+            }
             return tag;
         }
 
         @Override
         protected void saveAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
             super.saveAdditional(tag, registries);
-            tag.putInt("started", isStarted);
-            if (ownerUUID != null) tag.putUUID("owner", ownerUUID);
+            if (ownerId != null) {
+                tag.putInt("started", 1);
+                tag.putUUID("owner", ownerId);
+            }
         }
 
         private final AnimatableInstanceCache CACHE = GeckoLibUtil.createInstanceCache(this);
@@ -405,7 +455,7 @@ public class AutoFishBlock extends BaseEntityBlock {
 
         @Override
         public int @NotNull [] getSlotsForFace(@NotNull Direction direction) {
-            return direction == Direction.UP && OptionalMod.CONFLUENCE.isLoaded() ? new int[]{AutoFishMenu.BAIT_SLOT} : face;
+            return direction == Direction.UP && OptionalMod.CONFLUENCE.isLoaded() ? new int[]{AutoFishMenu.BAIT_SLOT} : catchSlots;
         }
 
         @Override
@@ -432,9 +482,8 @@ public class AutoFishBlock extends BaseEntityBlock {
         public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
             super.appendHoverText(stack, context, tooltip, flag);
             tooltip.add(Component.translatable("better_experience.autofish.tooltip.placement"));
-            if (AutoFishMenu.equipmentEnabled()) {
-                tooltip.add(Component.translatable("better_experience.autofish.tooltip.equipment"));
-            }
+            String equipment = !AutoFishMenu.equipmentEnabled() ? "built_in_rod" : OptionalMod.TERRA_CURIO.isLoaded() ? "equipment" : "rod_and_bait";
+            tooltip.add(Component.translatable("better_experience.autofish.tooltip." + equipment));
             tooltip.add(Component.translatable("better_experience.autofish.tooltip.start"));
         }
 

@@ -1,0 +1,37 @@
+package org.confluence.better_experience.data.gen.tag;
+
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.PackOutput;
+import net.minecraft.data.tags.ItemTagsProvider;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import org.confluence.better_experience.Better_experience;
+import org.confluence.mod.common.init.item.AccessoryItems;
+import org.confluence.terra_curio.common.init.TCItems;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.concurrent.CompletableFuture;
+
+public final class ModItemTagsProvider extends ItemTagsProvider {
+    public static final TagKey<Item> ANGLER_REWARDS =
+        TagKey.create(Registries.ITEM, Better_experience.space("angler_rewards"));
+
+    public ModItemTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookup,
+                               CompletableFuture<TagLookup<Block>> blockTags, @Nullable ExistingFileHelper helper) {
+        super(output, lookup, blockTags, Better_experience.MODID, helper);
+    }
+
+    @Override
+    protected void addTags(HolderLookup.Provider provider) {
+        tag(ANGLER_REWARDS)
+            .addOptional(AccessoryItems.HIGH_TEST_FISHING_LINE.getId())
+            .addOptional(AccessoryItems.TACKLE_BOX.getId())
+            .addOptional(TCItems.ANGLER_EARRING.getId())
+            .addOptional(TCItems.FISHERMANS_POCKET_GUIDE.getId())
+            .addOptional(TCItems.WEATHER_RADIO.getId())
+            .addOptional(TCItems.SEXTANT.getId());
+    }
+}

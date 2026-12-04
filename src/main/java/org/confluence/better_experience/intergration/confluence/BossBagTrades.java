@@ -33,6 +33,7 @@ import org.confluence.mod.common.init.entity.BossEntities;
 import org.confluence.mod.common.init.item.ModItems;
 import org.confluence.mod.common.init.item.TreasureBagItems;
 import org.confluence.mod.common.item.common.TreasureBagItem;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
@@ -45,7 +46,7 @@ public final class BossBagTrades {
     private BossBagTrades() {
     }
 
-    private static Map<TreasureBagItem, Set<EntityType<?>>> mappedBags() {
+    private static Map<TreasureBagItem, ResourceKey<LootTable>> unlockedBags(ServerLevel level, BlockPos pos) {
         Map<TreasureBagItem, Set<EntityType<?>>> bags = new LinkedHashMap<>();
         for (EntityType<?> boss : BuiltInRegistries.ENTITY_TYPE) {
             TreasureBagDrop drop = ModDataMaps.getEntityData(ModDataMaps.TREASURE_BAG, boss);
@@ -53,21 +54,32 @@ public final class BossBagTrades {
                 bags.computeIfAbsent(bag, ignored -> new LinkedHashSet<>()).add(boss);
             }
         }
-        return bags;
+        var registries = level.getServer().reloadableRegistries();
+        Map<TreasureBagItem, ResourceKey<LootTable>> unlocked = new LinkedHashMap<>();
+        for (var entry : bags.entrySet()) {
+            TreasureBagItem bag = entry.getKey();
+            if (!defeated(entry.getValue(), bag)) continue;
+            ResourceKey<LootTable> table = key(bag.lootTable.withSuffix(bag.suffix.apply(level, pos)));
+            if (registries.getLootTable(table) != LootTable.EMPTY) unlocked.put(bag, table);
+        }
+        return unlocked;
     }
 
     public static MerchantOffers exchanges(ServerLevel level, BlockPos pos, Player player) {
-        MerchantOffers offers = new MerchantOffers();
+        MerchantOffers offers = new SelectedOffers();
         var registries = level.getServer().reloadableRegistries();
         var ops = RegistryOps.create(JsonOps.INSTANCE, registries.get());
         Map<ResourceKey<LootTable>, Set<Item>> catalog = new HashMap<>();
-        for (TreasureBagItem bag : mappedBags().keySet()) {
-            ResourceKey<LootTable> defaultTable = key(bag.lootTable.withSuffix(bag.suffix.apply(level, pos)));
+        for (var entry : unlockedBags(level, pos).entrySet()) {
+            TreasureBagItem bag = entry.getKey();
+            ResourceKey<LootTable> defaultTable = entry.getValue();
             Map<ItemCost, ResourceKey<LootTable>> variants = new LinkedHashMap<>();
             for (ItemStack stack : player.getInventory().items) {
                 if (stack.is(bag)) addVariant(variants, bag, stack, defaultTable, player.isCreative());
             }
-            addVariant(variants, bag, bag.getDefaultInstance(), defaultTable, player.isCreative());
+            if (variants.isEmpty()) {
+                addVariant(variants, bag, bag.getDefaultInstance(), defaultTable, player.isCreative());
+            }
             for (var variant : variants.entrySet()) {
                 Set<Item> items = catalog.computeIfAbsent(variant.getValue(), table -> {
                     Set<Item> result = new LinkedHashSet<>();
@@ -91,18 +103,24 @@ public final class BossBagTrades {
     }
 
     public static MerchantOffers purchases(ServerLevel level, BlockPos pos) {
-        MerchantOffers offers = new MerchantOffers();
-        var registries = level.getServer().reloadableRegistries();
-        for (var entry : mappedBags().entrySet()) {
+        MerchantOffers offers = new SelectedOffers();
+        for (var entry : unlockedBags(level, pos).entrySet()) {
             TreasureBagItem bag = entry.getKey();
-            if (!defeated(entry.getValue(), bag)) continue;
-            ResourceKey<LootTable> table = key(bag.lootTable.withSuffix(bag.suffix.apply(level, pos)));
-            if (registries.getLootTable(table) == LootTable.EMPTY) continue;
             ItemStack purchase = bag.getDefaultInstance();
-            purchase.set(ModDataComponentTypes.LOOT, new LootComponent(table));
+            purchase.set(ModDataComponentTypes.LOOT, new LootComponent(entry.getValue()));
             addPurchase(offers, purchase, discounts(bag));
         }
         return offers;
+    }
+
+    private static final class SelectedOffers extends MerchantOffers {
+        @Override
+        public @Nullable MerchantOffer getRecipeFor(ItemStack first, ItemStack second, int selection) {
+            if (selection < 0 || selection >= size()) return null;
+            // 原版第 0 行会搜索其他交易。商店中的同类货币和兑换台中的同种袋子可能匹配多行。
+            MerchantOffer offer = get(selection);
+            return offer.satisfiedBy(first, second) ? offer : null;
+        }
     }
 
     private static ResourceKey<LootTable> key(ResourceLocation id) {
@@ -125,7 +143,7 @@ public final class BossBagTrades {
             || !table.location().getPath().startsWith(bag.lootTable.getPath() + "/")) return;
         ItemCost cost = new ItemCost(bag);
         LootComponent loot = stack.get(ModDataComponentTypes.LOOT);
-        if (!table.equals(fallback) && loot != null) {
+        if (loot != null) {
             cost = cost.withComponents(builder -> builder.expect(ModDataComponentTypes.LOOT.get(), loot));
         } else if (!table.equals(fallback)) {
             var data = stack.get(DataComponents.CUSTOM_DATA);
@@ -216,7 +234,8 @@ public final class BossBagTrades {
         long silverTotal = Math.ceilDiv(base * (4 - discounts), 4L * COPPER_PER_SILVER);
         long gold = silverTotal / 100;
         int silver = (int) (silverTotal % 100);
-        if (gold > ModItems.GOLD_COIN.get().getDefaultMaxStackSize()) return;
+        if (gold > ModItems.GOLD_COIN.get().getDefaultMaxStackSize()
+            || silver > ModItems.SILVER_COIN.get().getDefaultMaxStackSize()) return;
         if (gold == 0) {
             if (silver > 0)
                 offers.add(new MerchantOffer(new ItemCost(ModItems.SILVER_COIN, silver), bag, Integer.MAX_VALUE, 0, 0));

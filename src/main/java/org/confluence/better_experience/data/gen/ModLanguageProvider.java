@@ -15,7 +15,7 @@ public final class ModLanguageProvider extends LanguageProvider {
 
     @Override
     protected void addTranslations() {
-        addTranslation("better_experience.auto_sell.owner_only", "Only the owner can open this machine.", "只有放置者可以打开这台贩卖机。");
+        addTranslation("better_experience.auto_sell.owner_only", "Only the player who placed this machine can open it.", "只有放置这台贩卖机的玩家可以打开它。");
         addTranslation("better_experience.anti_rage.confirm_description", "This applies to future deaths in this world and affects all players.", "此设置对这个世界的所有玩家生效，适用于之后的死亡。");
         addTranslation("better_experience.anti_rage.confirm_title", "Enable Keep Inventory?", "开启死亡不掉落？");
         addTranslation("better_experience.world_options.portable_buff_stations_help", "Carry a supported buff station in your inventory to gain its effects.", "背包中携带已配置的增益站时获得对应增益。");
@@ -24,7 +24,7 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.spawning.adjustments_help", "Apply the spawn rate, cap and mob filters set in Mob Spawning.", "应用刷怪设置中的频率、上限和生物筛选。");
         ModItems.addTranslations(this::add, chinese);
         addTranslation("better_experience.world_options.spawning", "Mob spawning", "刷怪设置");
-        addTranslation("key.better_experience.world_options", "World options", "世界设置");
+        addTranslation("key.better_experience.world_options", "Open Better Experience settings", "打开更好的体验设置");
         addTranslation("better_experience.world_options.anti_rage", "Anti-rage mode: %s", "防急眼模式：%s");
         addTranslation("better_experience.world_options.anti_rage_help", "Enable assistance for consecutive deaths.", "开启连续死亡辅助。");
         addTranslation("better_experience.world_options.keep_inventory", "Keep inventory: %s", "死亡不掉落：%s");
@@ -46,7 +46,7 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.world_options.weather_cycle", "Weather cycle: %s", "天气循环：%s");
         addTranslation("better_experience.world_options.weather_cycle_help", "Allow the weather to change naturally.", "允许天气自然变化。");
         addTranslation("better_experience.world_options.expanded_stacks", "Custom stack limits: %s", "自定义堆叠上限：%s");
-        addTranslation("better_experience.world_options.expanded_stacks_help", "Set stack limits for individual items.", "按物品设置每组可堆叠的数量。");
+        addTranslation("better_experience.world_options.expanded_stacks_help", "Set a stack limit for each item or for all supported items at once.", "可单独设置物品的堆叠上限，也可批量设置。");
         addTranslation("better_experience.stack_settings.title", "Item Stack Limits", "物品堆叠上限");
         addTranslation("better_experience.stack_settings.enabled", "Enabled: %s", "启用：%s");
         addTranslation("better_experience.stack_settings.search", "Search items or IDs", "搜索物品或 ID");
@@ -57,15 +57,15 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.stack_settings.bulk_replace", "This replaces all individual item limits.", "这会替换所有单独设置的物品上限。");
         addTranslation("better_experience.stack_settings.bulk_range", "1–%s per stack. Enter 0 to restore original limits.", "每组 1 至 %s，填 0 恢复各物品的默认上限。");
         addTranslation("better_experience.stack_settings.no_results", "No matching items", "没有匹配的物品");
-        addTranslation("better_experience.world_options.wooden_arrow_table", "Wooden arrow table: %s", "制箭台木箭配方：%s");
-        addTranslation("better_experience.world_options.wooden_arrow_table_help", "Without Confluence, craft 20 arrows at a fletching table with 1 feather, 5 sticks and 1 flint.", "未加载汇流时，在制箭台用 1 根羽毛、5 根木棍和 1 个燧石制作 20 支箭。");
+        addTranslation("better_experience.world_options.wooden_arrow_table", "Fletching table arrow recipe: %s", "制箭台木箭配方：%s");
+        addTranslation("better_experience.world_options.wooden_arrow_table_help", "Without Confluence, craft 20 arrows at a fletching table with 1 feather, 5 sticks and 1 flint.", "未安装汇流来世时，用制箭台将 1 根羽毛、5 根木棍和 1 个燧石制成 20 支箭。");
         addTranslation("better_experience.configuration.rare_drop_pity", "Cumulative rare drop pity", "稀有掉落累计保底");
         addTranslation("better_experience.configuration.rare_drop_pity.tooltip", "Accumulate rare hostile drops and treasure bag rewards by their base chances. Collected rewards stop accumulating until the eligible set is complete. Saved per player; server setting applies.", "敌怪及宝藏袋的稀有物品按基础概率累计；掉落后停止累计，当前可掉落物品集齐后重置。按玩家记录，以服务端设置为准。");
         addTranslation("better_experience.anti_rage.prompt.toggle", "Anti-Rage: %s", "防急眼模式：%s");
         addTranslation("better_experience.anti_rage.prompt.help", "Gain 10 seconds of respawn protection per recent death, up to 30 seconds.", "每次近期死亡提供 10 秒重生保护，最多 30 秒。");
         addTranslation("better_experience.anti_rage.prompt.read_only", "Uses server settings. Only the host or an OP can change this.", "以服务器配置为准，仅房主或 OP 可修改。");
         addTranslation("better_experience.anti_rage.prompt.save_failed", "Could not save Anti-Rage. The setting was not changed.", "防急眼模式保存失败，设置未更改。");
-        addTranslation("better_experience.world_options.unbreakable_eyes", "Eye recovery: %s", "末影之眼不碎：%s");
+        addTranslation("better_experience.world_options.unbreakable_eyes", "Unbreakable Eyes of Ender: %s", "末影之眼不碎：%s");
         addTranslation("better_experience.world_options.unbreakable_eyes_help", "Thrown Eyes of Ender always drop for recovery after their flight.", "投出的末影之眼结束飞行后必定掉落，可重新拾取。");
         addTranslation("better_experience.world_options.fair_trades", "Fair trades: %s", "村民不涨价：%s");
         addTranslation("better_experience.world_options.fair_trades_help", "Removes demand and reputation price increases while preserving discounts, stock and restocking. Prices may rise again after disabling.", "清除并抑制村民交易涨价，保留折扣、库存及补货规则。关闭后可再次产生涨价。");
@@ -79,7 +79,7 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.world_options.full_speed_bows_help", "Keeps normal movement and sprinting while drawing a bow. Eating, blocking and other movement restrictions are unchanged.", "拉弓时保留正常移动和疾跑速度。不影响进食、格挡或冰冻等其他减速。");
         addTranslation("better_experience.world_options.leather_recipe", "Craft leather: %s", "皮革合成：%s");
         addTranslation("better_experience.world_options.leather_recipe_help", "Craft 1 leather from 4 rotten flesh in any arrangement, including the 2×2 inventory grid.", "4 个腐肉无序合成 1 个皮革，2×2 合成栏即可制作。");
-        addTranslation("better_experience.world_options.enchanted_apple_recipe", "Craft god apples: %s", "附魔金苹果：%s");
+        addTranslation("better_experience.world_options.enchanted_apple_recipe", "Craft enchanted golden apples: %s", "附魔金苹果：%s");
         addTranslation("better_experience.world_options.enchanted_apple_recipe_help", "Craft 1 enchanted golden apple using 8 gold blocks surrounding 1 apple.", "8 个金块围住 1 个苹果，合成 1 个附魔金苹果。");
         addTranslation("better_experience.world_options.title", "World Convenience Settings", "世界便利设置");
         addTranslation("better_experience.world_options.join_world", "Join a world to change settings", "进入世界后可调整设置");
@@ -92,7 +92,7 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.world_options.instant_smelting", "Instant smelting and cooking: %s", "瞬间熔炼与烹饪：%s");
         addTranslation("better_experience.world_options.instant_smelting_help", "Skip processing time in supported furnaces, campfires and cooking stations. Includes Confluence workstations and modded furnaces that use vanilla furnace logic. Recipes, fuel, heat and output requirements still apply.", "跳过受支持的熔炉、营火和烹饪设备的加工等待，包括汇流加工设备及沿用原版熔炉逻辑的模组设备。仍需满足配方、燃料、热源和产物空间要求。");
         addTranslation("better_experience.world_options.instant_brewing", "Instant brewing: %s", "瞬间酿造：%s");
-        addTranslation("better_experience.world_options.instant_brewing_help", "Brewing stands finish one batch per tick. Ingredients, fuel and mod brewing events still apply.", "酿造台每刻完成一批药水。正常消耗原料和燃料，并保留模组酿造事件。");
+        addTranslation("better_experience.world_options.instant_brewing_help", "Skip the wait at brewing stands. Brewing still requires a valid recipe and fuel.", "跳过酿造台的等待时间，仍需有效配方和燃料。");
         addTranslation("better_experience.world_options.ammo_saver", "Large ammo stacks are kept: %s", "大堆弹药不消耗：%s");
         addTranslation("better_experience.world_options.ammo_saver_help", "A stack at or above the threshold is not consumed. Auto uses 64 for normal stacks and 100 for expanded stacks.", "单组弹药达到阈值时不消耗。自动模式下普通堆叠为 64，扩展堆叠为 100。");
         addTranslation("better_experience.settings_home.title", "Better Experience Settings", "更好的体验设置");
@@ -103,7 +103,7 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.shimmer.output", "Output", "产物");
         addTranslation("better_experience.shimmer.convert", "Convert all", "全部转换");
         addTranslation("better_experience.shimmer.title", "Shimmer Transmutation", "微光转换");
-        addTranslation("better_experience.shimmer.ship_hint", "Consume to permanently unlock Shimmer Transmutation in Better Experience Settings.", "使用后消耗一个，永久解锁设置菜单中的微光转换。");
+        addTranslation("better_experience.shimmer.ship_hint", "Right-click to consume this ship and unlock Shimmer Transmutation in Better Experience settings.", "右键消耗瓶中微光船，即可在更好的体验设置中使用微光转换。");
         addTranslation("better_experience.shimmer.unlocked", "Shimmer Transmutation unlocked. Open it from Better Experience Settings.", "已解锁微光转换，可从更好的体验设置中打开。");
         addTranslation("better_experience.shimmer.already_unlocked", "Shimmer Transmutation is already unlocked.", "你已经解锁了微光转换。");
         addTranslation("better_experience.shimmer.locked", "Use a Shimmer Ship in a Bottle to unlock this.", "使用瓶中微光船解锁随身微光转换。");
@@ -117,7 +117,7 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.spawning.title", "Natural Spawning", "自然刷怪");
         addTranslation("better_experience.spawning.rate", "Spawn rate: %s×", "刷怪速率：%s×");
         addTranslation("better_experience.spawning.cap", "Spawn cap: %s×", "刷怪上限：%s×");
-        addTranslation("better_experience.spawning.rate_help", "Natural spawn attempt frequency; 0 disables it. Preserves Confluence modifiers. Excludes spawner blocks and invasion events.", "自然生成尝试频率，0 为关闭。保留汇流原有加成，不影响刷怪笼、入侵事件。");
+        addTranslation("better_experience.spawning.rate_help", "Adjust how often natural spawning is attempted. Set to 0 to disable natural spawning. Spawners and invasions are unaffected.", "调整自然刷怪的尝试频率。设为 0 可关闭自然刷怪，刷怪笼和入侵事件照常运行。");
         addTranslation("better_experience.spawning.cap_help", "Multiplies global and local natural spawn caps. Lowering the cap does not remove existing mobs.", "自然刷怪的全局与玩家附近上限倍率。降低上限不会移除已有生物。");
         addTranslation("better_experience.spawning.apply", "Apply multipliers", "应用倍率");
         addTranslation("better_experience.spawning.reset", "Reset to 1×", "恢复 1 倍");
@@ -137,12 +137,12 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.spawning.disabled", "Block", "禁止");
         addTranslation("better_experience.spawning.entry_info", "Candidate weight %s  |  Group %s–%s", "候选权重 %s  |  每群 %s–%s");
 
-        addTranslation("better_experience.welcome_message", "Better Experience is active. Press O by default to open world settings.", "已启用更好的体验。默认按 O 打开世界设置。");
+        addTranslation("better_experience.welcome_message", "Better Experience is active. Press O by default to open its settings.", "已启用更好的体验。默认按 O 打开模组设置。");
 
-        addTranslation("creativetab.better_experience.item", "Confluence | Better Experience", "汇流来世 | 更好的体验");
+        addTranslation("creativetab.better_experience.item", "Better Experience", "更好的体验");
 
 
-        addTranslation("block.better_experience.auto_sell_block", "Auto Sell Block", "自动贩卖机");
+        addTranslation("block.better_experience.auto_sell_block", "Automatic Selling Machine", "自动贩卖机");
         addTranslation("block.better_experience.boss_exchange", "Boss Loot Exchange", "首领战利品兑换台");
         addTranslation("block.better_experience.boss_exchange.disabled", "The boss loot exchange is disabled.", "首领战利品兑换台已禁用。");
         addTranslation("better_experience.configuration.boss_exchange", "Boss loot exchange", "首领战利品兑换台");
@@ -151,7 +151,7 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("block.better_experience.boss_bag_shop.disabled", "The boss treasure bag shop is disabled.", "首领宝藏袋商店已禁用。");
         addTranslation("better_experience.boss_bag_shop.empty", "No treasure bags for sale. Defeat a boss in this world to unlock its bag.", "暂无宝藏袋出售。在此世界击败首领后可解锁对应的宝藏袋。");
         addTranslation("better_experience.configuration.boss_bag_shop", "Boss treasure bag shop", "首领宝藏袋商店");
-        addTranslation("better_experience.configuration.boss_bag_shop.tooltip", "Buy treasure bags from bosses defeated in this world using coins.", "用钱币购买此世界已击败首领的宝藏袋。");
+        addTranslation("better_experience.configuration.boss_bag_shop.tooltip", "Defeat bosses in this world to unlock their treasure bags for purchase with coins.", "在当前世界击败首领后，可用钱币购买对应的宝藏袋。");
 
         addTranslation("better_experience.staff.choose_corners", "%s+LMB: select", "%s+左键选区");
         addTranslation("better_experience.staff.first_corner", "A set | LMB: set B", "已选A，左键选B");
@@ -168,10 +168,10 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.void_staff.tooltip.pickup", "Shift+RMB container: lift", "Shift+右键容器：搬起");
         addTranslation("better_experience.void_staff.tooltip.place", "Shift+LMB: place | Scroll: distance", "Shift+左键放置  |  滚轮调距离");
         addTranslation("better_experience.void_staff.tooltip.wheel", "Hold wheel key: facing and block states", "按住轮盘键：方向与方块状态");
-        addTranslation("better_experience.fluid.tooltip.settings", "RMB: settings | Hold G: shapes", "右键配置；按住 G 选择形状");
+        addTranslation("better_experience.fluid.tooltip.settings", "Right-click for settings. Hold the wheel key (default G) to choose a shape.", "右键设置｜按住轮盘键选形状（默认 G）");
         addTranslation("better_experience.fluid.tooltip.select", "Shift+LMB: select | Scroll: size", "Shift+左键选区；滚轮调整");
         addTranslation("better_experience.fluid.tooltip.locked", "RMB: lock | Shift+RMB: clear", "右键锁定；Shift+右键取消");
-        addTranslation("better_experience.space.tooltip.settings", "RMB: settings | Hold G: shapes", "右键配置；按住 G 选择形状");
+        addTranslation("better_experience.space.tooltip.settings", "Right-click for settings. Hold the wheel key (default G) to choose a shape.", "右键设置｜按住轮盘键选形状（默认 G）");
         addTranslation("better_experience.space.tooltip.select", "Shift+LMB corners | Scroll size", "Shift+左键选两点，滚轮调整");
         addTranslation("better_experience.space.tooltip.locked", "RMB lock | LMB place | Shift+RMB clear", "右键锁定；左键放置；Shift+右键取消");
         addTranslation("key.better_experience.space_settings", "Staff shape wheel", "法杖形状轮盘");
@@ -188,7 +188,7 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.void_staff.failed", "Transfer failed; container retained", "无法搬运，原容器保持完整");
         addTranslation("better_experience.void_staff.blocked", "Cannot place here", "此处不可放置");
         addTranslation("better_experience.void_staff.ready", "Ready to place", "可放置");
-        addTranslation("better_experience.void_staff.preview", "Scroll: distance | Wheel: states", "滚轮距离  |  轮盘调状态");
+        addTranslation("better_experience.void_staff.preview", "Scroll to adjust distance | Use the wheel menu to change block states", "滚轮调整距离｜轮盘调整方块状态");
         addTranslation("better_experience.void_staff.wheel", "Void Staff", "虚空法杖");
         addTranslation("better_experience.void_staff.wheel_help", "Release: choose | Click: repeat | Center: surface", "松键选择  |  点击可连调  |  中心恢复贴面");
         addTranslation("better_experience.void_staff.rotate_left", "Turn left", "左转");
@@ -214,8 +214,8 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.ammo_chain.save", "Save", "保存");
         addTranslation("better_experience.ammo_chain.no_ammo", "No matching ammo", "背包中无匹配弹药");
         addTranslation("better_experience.ammo_chain.tooltip.configure", "RMB: configure ammo and counts", "右键配置弹药与数量");
-        addTranslation("better_experience.ammo_chain.tooltip.use", "Carry to use ammo from your inventory", "背包携带生效，消耗背包弹药");
-        addTranslation("better_experience.ammo_chain.tooltip.slots", "%s slots  |  Missing ammo is skipped", "%s槽  |  缺弹自动跳过");
+        addTranslation("better_experience.ammo_chain.tooltip.use", "Carry and enable the chain to use ammo from your inventory in order.", "随身携带并启用后，按设定顺序使用背包中的弹药。");
+        addTranslation("better_experience.ammo_chain.tooltip.slots", "%s slots  |  Missing ammo is skipped", "%s 个槽位｜缺弹自动跳过");
 
         addTranslation("better_experience.fluid.title", "Fluid Staff", "液体法杖");
         addTranslation("better_experience.fluid.settings", "Fluids", "液体配置");
@@ -310,31 +310,33 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.potion_bag.effect_off", "Effect: Off", "药效：关闭");
         addTranslation("better_experience.potion_bag.toggle_help", "RMB: toggle effect | LMB: transfer", "右键开关药效  |  左键存取");
         addTranslation("better_experience.potion_bag.quantity", "Quantity: %s", "数量：%s");
-        addTranslation("better_experience.potion_bag.collect_on", "Auto: On", "收集：开");
-        addTranslation("better_experience.potion_bag.collect_off", "Auto: Off", "收集：关");
+        addTranslation("better_experience.potion_bag.collect_on", "Auto-collect: On", "自动收集：开");
+        addTranslation("better_experience.potion_bag.collect_off", "Auto-collect: Off", "自动收集：关");
         addTranslation("better_experience.tooltip.potion_bag.info", "Use to store potions or toggle their effects.", "右键打开药水袋，可收纳药水、开关效果。");
         addTranslation("better_experience.tooltip.potion_bag.effect", "Carry %s of one potion in the bag to sustain its enabled effects without consuming it.", "随身携带时，同种药水存满 %s 瓶即可持续获得已开启的效果，不消耗药水。");
         addTranslation("better_experience.tooltip.potion_bag.exceptions", "Some effects have different thresholds. Instant effects cannot be sustained.", "部分效果另有数量要求，瞬间效果无法常驻。");
 
         addTranslation("better_experience.gui.fast_storage", "Fast Storage", "一键存储");
         addTranslation("better_experience.world_options.auto_fishing", "Automatic fishing: %s", "自动钓鱼：%s");
-        addTranslation("better_experience.world_options.auto_fishing_help", "Allow fishing machines to run. Without Confluence, they need no rod, bait, or accessories.", "允许钓鱼机运行。未加载汇流来世时，无需提供钓竿、鱼饵或饰品。");
+        addTranslation("better_experience.world_options.auto_fishing_help", "Allow automatic fishing machines to run in this world.", "允许当前世界的自动钓鱼机运行。");
         addTranslation("better_experience.autofish.disabled", "Automatic fishing is disabled in this world.", "当前世界已关闭自动钓鱼。");
-        addTranslation("better_experience.autofish.tooltip.placement", "Place 1–3 blocks directly above fishable liquid.", "放在可钓鱼液体的正上方 1～3 格。");
-        addTranslation("better_experience.autofish.tooltip.equipment", "Requires a rod. Bait and accessories are optional.", "需要放入钓竿，鱼饵和饰品可选。");
-        addTranslation("better_experience.autofish.tooltip.start", "Open the chest and click Start.", "右键打开大箱子界面，点击「启动」。");
+        addTranslation("better_experience.autofish.tooltip.placement", "Place directly above a water source block.", "放在水源方块的正上方。");
+        addTranslation("better_experience.autofish.tooltip.built_in_rod", "A fishing rod is built in.", "内置钓竿。");
+        addTranslation("better_experience.autofish.tooltip.rod_and_bait", "Insert a fishing rod. Bait is optional.", "放入钓竿，鱼饵可选。");
+        addTranslation("better_experience.autofish.tooltip.equipment", "Insert a fishing rod. Bait and a fishing accessory are optional.", "放入钓竿，鱼饵和钓鱼饰品可选。");
+        addTranslation("better_experience.autofish.tooltip.start", "Right-click to open the interface, then click Start.", "右键打开界面，点击「启动」。");
         addTranslation("better_experience.autofish.pending", "Checking fishing conditions…", "正在检查钓鱼条件…");
-        addTranslation("better_experience.autofish.ready", "Ready to fish", "可以启动钓鱼");
+        addTranslation("better_experience.autofish.ready", "Ready to start", "可以启动");
         addTranslation("better_experience.autofish.running", "Fishing", "正在钓鱼");
         addTranslation("better_experience.autofish.waiting", "Waiting for the player who started the machine", "正在等待启动机器的玩家返回");
         addTranslation("better_experience.autofish.slot.rod", "Fishing rod (required)", "钓竿（必需）");
         addTranslation("better_experience.autofish.slot.bait", "Bait (optional)", "鱼饵（可选）");
-        addTranslation("better_experience.autofish.slot.accessory", "Accessory (optional)", "饰品（可选）");
+        addTranslation("better_experience.autofish.slot.accessory", "Fishing accessory (optional)", "钓鱼饰品（可选）");
         addTranslation("better_experience.autofish.start", "Start", "启动");
         addTranslation("better_experience.autofish.stop", "Stop", "停止");
         addTranslation("better_experience.autofish.missing_rod", "Insert a fishing rod in the top-left slot.", "请在上方左侧槽位放入钓竿。");
-        addTranslation("better_experience.autofish.missing_water", "Place the machine 1–3 blocks above a fishable fluid.", "请将机器放在可钓鱼的液体正上方 1～3 格。");
-        addTranslation("better_experience.gui.open_config", "Open Better Experience Settings", "打开更好的体验配置");
+        addTranslation("better_experience.autofish.missing_water", "The machine needs a water source directly beneath it.", "机器正下方需要一格水源。");
+        addTranslation("better_experience.gui.open_config", "Open Better Experience Settings", "打开更好的体验设置");
 
         addTranslation("better_experience.configuration.Player", "Player", "玩家");
         addTranslation("better_experience.configuration.World", "World", "世界");
@@ -345,30 +347,31 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.configuration.anti_rage_mode.tooltip", "Gain up to 30 seconds of respawn protection. The recent death count decays by one every 30 seconds.", "复活时按近期死亡次数获得至多 30 秒无敌保护，计数每 30 秒减 1。");
         addTranslation("better_experience.anti_rage.protection", "Respawn protection for %s seconds.", "获得 %s 秒重生保护。");
 
-        addTranslation("better_experience.configuration.show_outlines", "Magic Boom Staff Show Outlines", "法爆魔杖显示边框");
-        addTranslation("better_experience.configuration.auto_potion_open", "Open Infinite-Potion", "随身药水常驻");
-        addTranslation("better_experience.configuration.auto_potion_stack_size", "Infinite-Potion Stack Size", "药水常驻所需数量");
+        addTranslation("better_experience.configuration.show_outlines", "Show spell staff selection outlines", "显示法杖选区轮廓");
+        addTranslation("better_experience.configuration.auto_potion_open", "Sustained effects from carried potions", "随身药水常驻");
+        addTranslation("better_experience.configuration.auto_potion_stack_size", "Potions needed for a sustained effect", "随身药水常驻所需数量");
 
         addTranslation("better_experience.configuration.instantly_drink", "Instantly Drink", "瞬间喝药");
         addTranslation("better_experience.configuration.ammo_saver_stack_size", "Ammo saver threshold (0: automatic)", "弹药免耗阈值（0 表示自动）");
-        addTranslation("better_experience.configuration.no_consume_summoner", "No Consume Summon Item", "保留首领召唤物");
+        addTranslation("better_experience.configuration.no_consume_summoner", "Keep boss summoning items", "保留首领召唤物品");
         addTranslation("better_experience.configuration.no_natural_monsters_during_boss", "No Natural Monsters During Boss Fights", "首领战期间限制自然刷怪");
         addTranslation("better_experience.configuration.no_natural_monsters_during_boss.tooltip", "Prevent natural hostile spawns within 192 blocks of a living boss. Existing mobs, boss minions, spawners and passive mobs are unaffected. The server setting applies in multiplayer.", "阻止存活首领周围 192 格内自然刷新的敌怪。保留已有怪物、首领召唤的随从、刷怪笼和友好生物；联机时以服务器配置为准。");
-        addTranslation("better_experience.configuration.stone_sapling_tree_no_strict", "Stone Sapling Tree No Strict", "宝石树生长无限制");
-        addTranslation("better_experience.configuration.fill_life_on_respawn", "Fill Life on Respawn", "重生时回满生命值");
-        addTranslation("better_experience.configuration.herb_growth_no_strict", "Herb Growth No Strict", "草生长无限制");
-        addTranslation("better_experience.configuration.valid_bonemeal_target", "Bonemeal Can Be Used On Stone Saplings", "骨粉可以催熟宝石树");
-        addTranslation("better_experience.configuration.forbidden_magic_boom_staff", "Forbidden Magic Boom Staff", "禁用法爆魔杖");
-        addTranslation("better_experience.configuration.auto_save_money", "Auto Save Money To Piggy Bank", "自动把钱存到猪猪存钱罐");
+        addTranslation("better_experience.configuration.stone_sapling_tree_no_strict", "Relax gem tree growth requirements", "放宽宝石树生长条件");
+        addTranslation("better_experience.configuration.fill_life_on_respawn", "Restore full health on respawn", "重生时回满生命值");
+        addTranslation("better_experience.configuration.herb_growth_no_strict", "Relax herb growth requirements", "放宽草药生长条件");
+        addTranslation("better_experience.configuration.valid_bonemeal_target", "Allow bone meal on gem saplings", "允许用骨粉催熟宝石树苗");
+        addTranslation("better_experience.configuration.forbidden_magic_boom_staff", "Disable the Magic Boom Staff", "禁用法爆魔杖");
+        addTranslation("better_experience.configuration.auto_save_money", "Automatically store coins in the Piggy Bank", "自动将钱币存入猪猪存钱罐");
+        addTranslation("better_experience.configuration.auto_save_money.tooltip", "Carry a Piggy Bank to store coins from your inventory automatically.", "随身携带猪猪存钱罐时，自动存入普通物品栏里的钱币。");
         addTranslation("better_experience.jei.nearby_transfer.tooltip", "Uses your inventory first, then tries nearby chests and barrels for missing ingredients.", "优先使用背包材料，缺少时尝试从附近的箱子和木桶补齐。");
         addTranslation("better_experience.jei.nearby_transfer.limit", "Nearby storage fills one recipe at a time.", "从附近容器补料时，每次填入一份配方。");
         addTranslation("better_experience.jei.nearby_transfer.failed", "Could not fill the recipe. Check your materials and leave room in your inventory for the current ingredients.", "无法填入配方。请检查材料，并在背包中留出空间收回合成格里的物品。");
-        addTranslation("better_experience.configuration.quick_jei_fetch", "Use Nearby Storage for JEI Recipe Transfer", "JEI 配方转移从附近容器补料");
+        addTranslation("better_experience.configuration.quick_jei_fetch", "Fill JEI recipes from nearby containers", "JEI 从附近容器补料");
 
         addTranslation("better_experience.info.forbidden_magic_boom_staff", "The Magic Boom Staff is disabled in this world. Enable it in the item settings.", "当前世界已禁用法爆魔杖，可在模组的物品设置中启用。");
 
-        addTranslation("block.better_experience.autofish_machine", "Auto Fish Machine", "自动钓鱼机");
-        addTranslation("block.better_experience.auto_fish_block", "Auto Fish Block", "自动钓鱼机");
+        addTranslation("block.better_experience.autofish_machine", "Automatic Fishing Machine", "自动钓鱼机");
+        addTranslation("block.better_experience.auto_fish_block", "Automatic Fishing Machine", "自动钓鱼机");
     }
 
     private void addTranslation(String key, String english, String chinese) {
