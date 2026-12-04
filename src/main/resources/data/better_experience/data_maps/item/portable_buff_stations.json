@@ -1,0 +1,19 @@
+{
+    "neoforge:conditions": [
+        {
+            "type": "neoforge:mod_loaded",
+            "modid": "confluence"
+        }
+    ],
+    "values": {
+        "confluence:sharpening_station": [
+            "confluence:sharpened"
+        ],
+        "confluence:ammo_box": [
+            "confluence:ammo_box"
+        ],
+        "confluence:bewitching_table": [
+            "confluence:bewitched"
+        ]
+    }
+}

@@ -1,0 +1,128 @@
+package org.confluence.better_experience.menu;
+
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.SimpleContainerData;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.FishingRodItem;
+import net.minecraft.world.item.ItemStack;
+import org.confluence.better_experience.init.ModMenus;
+import org.confluence.better_experience.intergration.OptionalMod;
+import org.confluence.mod.common.item.fishing.IBait;
+import org.confluence.terra_curio.common.item.curio.BaseCurioItem;
+import org.jetbrains.annotations.NotNull;
+
+public class AutoFishMenu extends ChestMenu {
+    private static final int ROWS = 6;
+    public static final int CATCH_SLOTS = ROWS * 9;
+    public static final int ROD_SLOT = CATCH_SLOTS;
+    public static final int BAIT_SLOT = ROD_SLOT + 1;
+    public static final int ACCESSORY_SLOT = BAIT_SLOT + 1;
+    public static final int STORAGE_SLOTS = ACCESSORY_SLOT + 1;
+    public static final int EQUIPMENT_MENU_START = CATCH_SLOTS + 36;
+    public static final int EQUIPMENT_COUNT = 3;
+
+    public enum Readiness {
+        PENDING("pending"), READY("ready"), DISABLED("disabled"), MISSING_WATER("missing_water"),
+        MISSING_ROD("missing_rod");
+
+        private final String key;
+
+        Readiness(String key) {
+            this.key = key;
+        }
+
+        public String translationKey() {
+            return "better_experience.autofish." + key;
+        }
+    }
+
+    private static final Readiness[] READINESS = Readiness.values();
+    private final ContainerData access;
+
+    public int state() {
+        return access.get(0);
+    }
+
+    public Readiness readiness() {
+        int index = access.get(1);
+        return index >= 0 && index < READINESS.length ? READINESS[index] : Readiness.PENDING;
+    }
+
+
+    public AutoFishMenu(int containerId, Inventory playerInventory) {
+        this(containerId, playerInventory, new SimpleContainer(STORAGE_SLOTS), new SimpleContainerData(2));
+
+    }
+
+    public AutoFishMenu(int containerId, Inventory playerInventory, Container container, ContainerData pAccess) {
+        super(ModMenus.AUTO_FISH_MENU.get(), containerId, playerInventory, container, ROWS);
+        checkContainerDataCount(pAccess, 2);
+        this.access = pAccess;
+        for (int index = 0; index < EQUIPMENT_COUNT; index++) {
+            int equipment = index;
+            addSlot(new Slot(container, ROD_SLOT + index, 64 + index * 18, -16) {
+                @Override
+                public boolean mayPlace(ItemStack stack) {
+                    if (!equipmentEnabled()) return false;
+                    return switch (equipment) {
+                        case 0 -> stack.getItem() instanceof FishingRodItem;
+                        case 1 -> stack.getItem() instanceof IBait;
+                        case 2 -> OptionalMod.TERRA_CURIO.isLoaded() && stack.getItem() instanceof BaseCurioItem;
+                        default -> false;
+                    };
+                }
+
+                @Override
+                public boolean isActive() {
+                    return equipmentEnabled() || hasItem();
+                }
+            });
+        }
+
+        addDataSlots(access);
+    }
+
+    public boolean showEquipment() {
+        return equipmentEnabled() || slots.subList(EQUIPMENT_MENU_START, slots.size()).stream().anyMatch(Slot::hasItem);
+    }
+
+    public static boolean equipmentEnabled() {
+        return OptionalMod.CONFLUENCE.isLoaded();
+    }
+
+    @Override
+    protected @NotNull Slot addSlot(Slot slot) {
+        if (slots.size() < CATCH_SLOTS) {
+            slot = new Slot(slot.container, slot.getContainerSlot(), slot.x, slot.y) {
+                @Override
+                public boolean mayPlace(ItemStack stack) {
+                    return false;
+                }
+            };
+        }
+        return super.addSlot(slot);
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        if (index < 0 || index >= slots.size()) return ItemStack.EMPTY;
+        Slot slot = slots.get(index);
+        if (!slot.hasItem()) return ItemStack.EMPTY;
+        ItemStack stack = slot.getItem();
+        ItemStack before = stack.copy();
+        if (index < CATCH_SLOTS || index >= EQUIPMENT_MENU_START) {
+            if (!moveItemStackTo(stack, CATCH_SLOTS, EQUIPMENT_MENU_START, true)) return ItemStack.EMPTY;
+        } else if (!equipmentEnabled() || !moveItemStackTo(stack, EQUIPMENT_MENU_START, slots.size(), false)) {
+            return ItemStack.EMPTY;
+        }
+        if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
+        else slot.setChanged();
+        slot.onTake(player, stack);
+        return before;
+    }
+}

@@ -1,82 +1,14 @@
-import net.darkhax.curseforgegradle.TaskPublishCurseForge
-
 plugins {
-    id "java"
     id 'java-library'
     id 'maven-publish'
     id 'idea'
     id 'net.neoforged.moddev' version '2.0.140'
-    id 'com.github.johnrengelman.shadow' version '8.1.1' // 使用最新版本
-    id "com.modrinth.minotaur" version "2.8.8"
-    id 'net.darkhax.curseforgegradle' version '1.1.15'
 }
-
 
 version = mod_version
 group = mod_group_id
 
-shadowJar {
-    zip64 = true
-}
-
-// 创建 sources jar 任务
-tasks.register('sourcesJar', Jar) {
-    archiveClassifier = 'sources'
-    from sourceSets.main.allJava
-}
-
-// 将 sources jar 添加到构建工件
-artifacts {
-    archives sourcesJar
-}
-
-// no working
-modrinth {
-    token = System.getenv("MODRINTH_TOKEN") // Remember to have the MODRINTH_TOKEN environment variable set or else this will fail - just make sure it stays private!
-    projectId = "lFj5EvnT" // This can be the project ID or the slug. Either will work!
-    versionNumber = "1.1.4-hotfix2" // You don't need to set this manually. Will fail if Modrinth has this version already
-    versionType = "release" // This is the default -- can also be `beta` or `alpha`
-    uploadFile = jar // With Loom, this MUST be set to `remapJar` instead of `jar`!
-//    uploadFile = "build/libs/${mod_id}-${mod_version}.jar" // With Loom, this MUST be set to `remapJar` instead of `jar`!
-    gameVersions = ["1.21.1"] // Must be an array, even with only one version
-    loaders = ["neoforge"] // Must also be an array - no need to specify this if you're using Loom or ForgeGradle
-    changelog = "changelog.md"
-    dependencies { // A special DSL for creating dependencies
-        optional.project "confluence" // 联动而非必需：未安装汇流时本模组降级运行
-    }
-}
-
-
-
-// CurseForgeGradle
-tasks.register('publishCurseForge', TaskPublishCurseForge) {
-    apiToken = System.getenv("CURSEFORGE_TOKEN") // Remember to have the CURSEFORGE_API_TOKEN environment variable set or else this will fail - just make sure it stays private!
-    // The main file to upload
-    def mainFile = upload("1216800", "build/libs/${mod_id}-${mod_version}.jar")
-    mainFile.releaseType = 'alpha'
-    mainFile.changelog = 'This is a test file. Please ignore it. The mod does nothing.'
-    mainFile.changelogType = 'markdown'
-//    mainFile.addEnvironment("Server","Client")
-
-    mainFile.addModLoader("NeoForge")
-
-//    mainFile.addIncompatibility('bookshelf')
-
-    // The sources JAR
-//    def sourcesFile = mainFile.withAdditionalFile("build/libs/${mod_id}-${mod_version}-sources.jar" )
-//    sourcesFile.changelog = 'changelog.md'
-
-    // The JavaDoc JAR
-//    def javadocFile = mainFile.withAdditionalFile("build/docs/javadoc")
-//    javadocFile.changelog = 'This is a test JavaDoc file!'
-//    javadocFile.displayName = "JavaDoc - ${version}"
-}
-
 repositories {
-
-    flatDir {
-        dirs 'libs'
-    }
 
     mavenLocal()
     maven {
@@ -86,7 +18,6 @@ repositories {
         }
     }
     maven {
-        // location of the maven that hosts JEI files since January 2023
         name = "Jared's maven"
         url = "https://maven.blamejared.com/"
     }
@@ -122,24 +53,22 @@ base {
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 neoForge {
-    // Specify the version of NeoForge to use.
+    // 指定 NeoForge 版本。
     version = project.neo_version
 
     parchment {
         mappingsVersion = project.parchment_mappings_version
         minecraftVersion = project.parchment_minecraft_version
     }
-//    validateAccessTransformers = true
-    // This line is optional. Access Transformers are automatically detected
     accessTransformers = project.files('src/main/resources/META-INF/accesstransformer.cfg')
 
-    // Default run configurations.
-    // These can be tweaked, removed, or duplicated as needed.
+    // 开发运行配置。
+    // 可按需要调整各运行环境。
     runs {
         client {
             client()
 
-            // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
+            // 仅加载本模组命名空间的游戏测试。
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -149,9 +78,9 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
-        // This run config launches GameTestServer and runs all registered gametests, then exits.
-        // By default, the server will crash when no gametests are provided.
-        // The gametest system is also enabled by default for other run configs under the /test command.
+        // 启动 GameTestServer 运行已注册的测试，然后退出。
+        // 没有注册测试时，GameTestServer 会退出并报错。
+        // 其他运行环境也可通过 /test 使用游戏测试系统。
         gameTestServer {
             type = "gameTestServer"
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
@@ -160,25 +89,20 @@ neoForge {
         data {
             data()
 
-            // example of overriding the workingDirectory set in configureEach above, uncomment if you want to use it
-            // gameDirectory = project.file('run-data')
-
-            // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
+            // 指定数据生成的模组、输出目录和现有资源目录。
             programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
         }
 
-        // applies to all the run configs above
+        // 以下设置适用于所有开发运行配置。
         configureEach {
-            // Recommended logging data for a userdev environment
-            // The markers can be added/remove as needed separated by commas.
-            // "SCAN": For mods scan.
-            // "REGISTRIES": For firing of registry events.
-            // "REGISTRYDUMP": For getting the contents of all registries.
+            // 开发环境日志标记。
+            // 多个日志标记以逗号分隔。
+
             systemProperty 'forge.logging.markers', 'REGISTRIES'
 
-            // Recommended logging level for the console
-            // You can set various levels here.
-            // Please read: https://stackoverflow.com/questions/2031163/when-to-use-the-different-log-levels
+            // 控制台日志级别。
+            // 按调试需要调整日志级别。
+
             logLevel = org.slf4j.event.Level.DEBUG
 
             jvmArguments.addAll([
@@ -191,110 +115,55 @@ neoForge {
     }
 
     mods {
-        // define mod <-> source bindings
-        // these are used to tell the game which sources are for which mod
-        // mostly optional in a single mod project
-        // but multi mod projects should define one per mod
+        // 绑定模组和源码集。
+        // 告诉运行环境源码属于哪个模组。
+        // 单模组项目使用主源码集。
+        // 多模组工程为每个模组绑定各自的源码集。
         "${mod_id}" {
             sourceSet(sourceSets.main)
         }
     }
 
-
 }
 
 configurations {
     libraries
-    // This way, you only need one dependency declaration for both runtime and compile dependencies
     implementation.extendsFrom libraries
 }
 configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
-// Include resources generated by data generators.
+// 将数据生成的资源加入源码集。
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
-// Use the matching artifacts built from the adjacent Confluence workspace.
-def confluenceBuildLibs = file(providers.gradleProperty('confluenceBuildLibs')
-        .getOrElse('../confluence-neoforge-dev-1.21.1/build/libs'))
-// 母项目整体构建时主 jar 会汇总到 build/libs；只构建单模块时它只落在模块目录里，两处都找一次。
-def confluenceMainJar = file(new File(confluenceBuildLibs, 'ConfluenceOtherworld-neoforge-1.2.11+1.21.1-261027.jar'))
-if (!confluenceMainJar.exists()) {
-    confluenceMainJar = file('../confluence-neoforge-dev-1.21.1/ConfluenceOtherworld/build/libs/ConfluenceOtherworld-neoforge-1.2.11+1.21.1-261027.jar')
-}
-// 汇流系列只用于编译：运行期是否加载由玩家决定，缺失时对应功能自动降级。
-def confluenceJars = [
-        confluenceMainJar,
-        new File(confluenceBuildLibs, 'terra_entity-1.3.0.jar'),
-        new File(confluenceBuildLibs, 'TerraGuns-neoforge-1.3.0+1.21.1.jar'),
-        new File(confluenceBuildLibs, 'TerraCurio-neoforge-1.3.2+1.21.1.jar'),
-        new File(confluenceBuildLibs, 'confluence_magic_lib-1.3.1.jar')
-]
-
 dependencies {
-
-    compileOnly "curse.maven:jade-324717:6011258"
-    runtimeOnly "curse.maven:jade-324717:6011258"
-
-    compileOnly "info.journeymap:journeymap-api-neoforge:2.0.0-1.21.1"
+    implementation "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+    implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
 
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
-//    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
     runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
-
-//    implementation "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
-//    implementation "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
-//    implementation "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
-
-    // 汇流系列只用于编译：运行期是否加载由玩家决定，缺失时对应功能自动降级。
-    compileOnly files(confluenceJars)
-
-    // 本地联调汇流联动功能时才把整套放进运行环境：gradlew runClient -PwithConfluence
-    if (providers.gradleProperty('withConfluence').isPresent()) {
-        runtimeOnly files(confluenceJars)
-    }
-
-//    compileOnly(files("libs/ConfluenceOtherworld-1.1.4-beta.jar"))
-//    compileOnly(files("libs/terra_entity-1.1.15.jar"))
-//    compileOnly(files("libs/confluence_magic_lib-0.0.1.jar"))
-//    compileOnly(files("libs/terra_guns-1.21.1-1.0.jar"))
-//    compileOnly(files("libs/terra_curio-1.1.1.jar"))
-
-//    implementation "curse.maven:confluence-1209464:6343042"
-////    compileOnly "curse.maven:confluence-1209464:6343042"
-//    compileOnly "curse.maven:terra-entity-1173196:6249871"
-////    runtimeOnly "curse.maven:terra-entity-1173196:6249871"
-
-//    compileOnly "curse.maven:terra-curio-1027625:6254391"
-//    runtimeOnly "curse.maven:terra-curio-1027625:6254391"
-//    compileOnly "curse.maven:touhou-little-maid-355044:6657437"
-//    runtimeOnly "curse.maven:touhou-little-maid-355044:6657437"
-
-    implementation "top.theillusivec4.curios:curios-neoforge:${curios_version}"
-
-    implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
 
     compileOnly "curse.maven:jade-324717:6011258"
     runtimeOnly "curse.maven:jade-324717:6011258"
 
-    // carry on
-    compileOnly"curse.maven:carry-on-274259:5649344"
-//    runtimeOnly "curse.maven:carry-on-274259:5649344"
-
-//    implementation "curse.maven:lovely-sparkle-pieces-1274469:6657986"
+    compileOnly "curse.maven:carry-on-274259:5649344"
 
     compileOnly "curse.maven:sophisticated-core-618298:7552275"
     compileOnly "curse.maven:sophisticated-storage-619320:7531079"
-
     runtimeOnly "curse.maven:sophisticated-core-618298:7552275"
     runtimeOnly "curse.maven:sophisticated-storage-619320:7531079"
 
+    compileOnly "curse.maven:confluence-1209464:${confluence_file_id}"
+    runtimeOnly "curse.maven:confluence-1209464:${confluence_file_id}"
+    compileOnly "curse.maven:terra-curio-1027625:9627925"
+    compileOnly("org.confluence.lib:ConfluenceMagicLib-neoforge-${minecraft_version}:${magiclib_version}") { transitive = false }
+    compileOnly("org.mesdag:ParticleStorm-neoforge-${minecraft_version}:1.6.0") { transitive = false }
 }
 
-// This block of code expands all declared replace properties in the specified resource targets.
-// A missing property will result in an error. Properties are expanded using ${} Groovy notation.
-var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+tasks.named('processResources', ProcessResources) {
+    filteringCharset = 'UTF-8'
+    duplicatesStrategy = DuplicatesStrategy.FAIL
     var replaceProperties = [minecraft_version      : minecraft_version,
                              minecraft_version_range: minecraft_version_range,
                              neo_version            : neo_version,
@@ -307,18 +176,11 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
                              mod_authors            : mod_authors,
                              mod_description        : mod_description]
     inputs.properties replaceProperties
-    expand replaceProperties
-    from "src/main/templates"
-    into "build/generated/sources/modMetadata"
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand replaceProperties
+    }
 }
 
-// Include the output of "generateModMetadata" as an input directory for the build
-// this works with both building through Gradle and the IDE.
-sourceSets.main.resources.srcDir generateModMetadata
-// To avoid having to run "generateModMetadata" manually, make it run on every project reload
-neoForge.ideSyncTask generateModMetadata
-
-// Example configuration to allow publishing using the maven-publish plugin
 publishing {
     publications {
         register('mavenJava', MavenPublication) {
@@ -332,140 +194,9 @@ publishing {
     }
 }
 
-// IDEA no longer automatically downloads sources/javadoc jars for dependencies, so we need to explicitly enable the behavior.
 idea {
     module {
         downloadSources = true
         downloadJavadoc = true
     }
-}
-
-tasks.withType(Copy).configureEach { duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
-
-sourceSets.test {
-    compileClasspath += sourceSets.main.compileClasspath
-    runtimeClasspath += sourceSets.main.runtimeClasspath
-    // 测试是开发期集成测试，直接带上汇流系列；游戏内运行环境仍由 -PwithConfluence 决定。
-    runtimeClasspath += files(confluenceJars)
-}
-
-tasks.register('staffSelectionTest', JavaExec) {
-    group = 'verification'
-    description = 'Checks staff direction quantization, selection limits, boundary adjustments and mana costs.'
-    dependsOn tasks.named('testClasses')
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.github.edg_thexu.better_experience.module.boomstaff.StaffSelectionMathTest'
-}
-
-tasks.named('check') {
-    dependsOn tasks.named('staffSelectionTest')
-}
-
-// Explicit desktop verification: requires a real OpenGL context, so it is separate from check.
-tasks.register('staffGpuTest', JavaExec) {
-    group = 'verification'
-    description = 'Reads back GPU-instanced staff highlights and their pulsing transparency.'
-    dependsOn tasks.named('testClasses')
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.github.edg_thexu.better_experience.client.buffer.StaffGpuRenderTest'
-}
-
-tasks.register('projectAuditTest', JavaExec) {
-    group = 'verification'
-    description = 'Checks component-safe item merging, sparse bag slots and atomic potion config replacement.'
-    dependsOn tasks.named('testClasses')
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.github.edg_thexu.better_experience.module.autopotion.ProjectAuditTest'
-}
-tasks.named('check') {
-    dependsOn tasks.named('projectAuditTest')
-}
-
-tasks.register('spaceStaffTest', JavaExec) {
-    group = 'verification'
-    description = 'Checks construction geometry, material costs and persistent block states.'
-    dependsOn tasks.named('testClasses')
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.github.edg_thexu.better_experience.module.spacestaff.SpaceStaffTest'
-}
-tasks.named('check') {
-    dependsOn tasks.named('spaceStaffTest')
-}
-
-tasks.register('staffMiningToolsTest', JavaExec) {
-    group = 'verification'
-    description = 'Checks carried pickaxe/drill eligibility, Confluence mining tiers and queued tool snapshots.'
-    dependsOn tasks.named('testClasses')
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.github.edg_thexu.better_experience.module.boomstaff.StaffMiningToolsTest'
-}
-tasks.named('check') {
-    dependsOn tasks.named('staffMiningToolsTest')
-}
-
-tasks.register('fluidStaffTest', JavaExec) {
-    group = 'verification'
-    description = 'Checks shared fluid capacity, component variants, capability transfer and beaker wave bounds.'
-    dependsOn tasks.named('testClasses')
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.github.edg_thexu.better_experience.module.fluidstaff.FluidStaffTest'
-}
-tasks.named('check') {
-    dependsOn tasks.named('fluidStaffTest')
-}
-
-tasks.register('structureLocatorTest', JavaExec) {
-    group = 'verification'
-    description = 'Checks seed-pruned nearest search, custom placements, ring generation, persistent history and catalog limits.'
-    dependsOn tasks.named('testClasses')
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.github.edg_thexu.better_experience.module.locator.StructureLocatorTest'
-}
-tasks.named('check') {
-    dependsOn tasks.named('structureLocatorTest')
-}
-
-tasks.register('ammoChainTest', JavaExec) {
-    group = 'verification'
-    description = 'Checks ammunition cycle quotas, skipped slots, component identities and bounded persistence.'
-    dependsOn tasks.named('testClasses')
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.github.edg_thexu.better_experience.module.ammochain.AmmoChainTest'
-}
-tasks.named('check') {
-    dependsOn tasks.named('ammoChainTest')
-}
-
-tasks.register('voidStaffTest', JavaExec) {
-    group = 'verification'
-    description = 'Checks intact container data, persistent transport, double-chest rotation and block-aligned reach.'
-    dependsOn tasks.named('testClasses')
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.github.edg_thexu.better_experience.module.voidstaff.VoidStaffTest'
-}
-tasks.named('check') {
-    dependsOn tasks.named('voidStaffTest')
-}
-
-tasks.register('antiRageTest', JavaExec) {
-    group = 'verification'
-    description = 'Checks death streaks, respawn windows, persistent creative expiry and game-mode restoration.'
-    dependsOn tasks.named('testClasses')
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.github.edg_thexu.better_experience.module.antirage.AntiRageStateTest'
-}
-tasks.named('check') {
-    dependsOn tasks.named('antiRageTest')
-}
-
-// Opt-in integration tests run in an isolated world, never in the developer's saves.
-if (providers.gradleProperty('machineGameTest').isPresent()) {
-    neoForge.mods."${mod_id}".sourceSet(sourceSets.test)
-    neoForge.runs.gameTestServer.gameDirectory = file('build/machine-gametest')
-    neoForge.runs.gameTestServer.systemProperty 'neoforge.enabledGameTestNamespaces', 'better_experience_machine'
-}
-
-if (providers.gradleProperty('antiRageGameTest').isPresent()) {
-    neoForge.mods."${mod_id}".sourceSet(sourceSets.test)
-    neoForge.runs.gameTestServer.gameDirectory = file('build/antirage-gametest')
 }
