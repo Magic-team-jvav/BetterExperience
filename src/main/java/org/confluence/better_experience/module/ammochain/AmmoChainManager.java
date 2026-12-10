@@ -1,14 +1,18 @@
 package org.confluence.better_experience.module.ammochain;
 
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.*;
+import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ProjectileWeaponItem;
+import net.minecraft.world.item.alchemy.PotionContents;
+import org.confluence.better_experience.Better_experience;
 import org.confluence.better_experience.data.component.AmmoChainCursor;
 import org.confluence.better_experience.data.component.AmmoChainSettings;
 import org.confluence.better_experience.init.ModDataComponentTypes;
@@ -16,15 +20,12 @@ import org.confluence.better_experience.intergration.OptionalMod;
 import org.confluence.better_experience.intergration.confluence.ConfluenceGunSupport;
 import org.confluence.better_experience.item.AmmoChain;
 
-import java.util.List;
 import java.util.function.Predicate;
 
 // 选择弹药只读取游标，实际射击成功后才推进位置。
 public final class AmmoChainManager {
-    private static final List<TagKey<Item>> AMMO_TAGS = List.of(
-        ammoTag("confluence:ammo"), ammoTag("c:ammo"), ammoTag("c:arrows"),
-        ammoTag("c:bullets"), ammoTag("c:rockets"), ammoTag("c:darts"));
-    private static final ResourceLocation FALLING_STAR = ResourceLocation.parse("confluence:falling_star");
+    public static final TagKey<Item> AMMO = TagKey.create(Registries.ITEM, Better_experience.space("ammo"));
+    private static final TagKey<Item> CONFLUENCE_AMMO = TagKey.create(Registries.ITEM, ResourceLocation.parse("confluence:ammo"));
 
     private record Active(ItemStack stack, AmmoChainSettings settings, AmmoChainCursor cursor) {
     }
@@ -32,14 +33,17 @@ public final class AmmoChainManager {
     private AmmoChainManager() {
     }
 
-    private static TagKey<Item> ammoTag(String id) {
-        return TagKey.create(Registries.ITEM, ResourceLocation.parse(id));
+    public static boolean isAmmo(ItemStack stack) {
+        return stack.is(AMMO) || OptionalMod.CONFLUENCE.isLoaded() && stack.is(CONFLUENCE_AMMO);
     }
 
-    public static boolean isAmmo(ItemStack stack) {
-        return !stack.isEmpty() && (stack.getItem() instanceof ArrowItem || stack.is(ItemTags.ARROWS)
-            || stack.is(Items.FIREWORK_ROCKET) || AMMO_TAGS.stream().anyMatch(stack::is)
-            || BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(FALLING_STAR));
+    public static boolean isCatalogAmmo(ItemStack stack, FeatureFlagSet enabledFeatures) {
+        if (stack.is(Items.TIPPED_ARROW)) {
+            var contents = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+            return contents.potion().filter(potion -> potion.value().isEnabled(enabledFeatures)).stream()
+                .anyMatch(potion -> ItemStack.isSameItemSameComponents(stack, PotionContents.createItemStack(Items.TIPPED_ARROW, potion)));
+        }
+        return ItemStack.isSameItemSameComponents(stack, stack.getItem().getDefaultInstance());
     }
 
     public static Predicate<ItemStack> projectilePredicate(Player player, ItemStack weapon) {

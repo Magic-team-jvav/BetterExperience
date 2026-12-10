@@ -9,6 +9,9 @@ version = mod_version
 group = mod_group_id
 
 repositories {
+    mavenCentral {
+        content { includeGroup "com.google.re2j" }
+    }
 
     mavenLocal()
     maven {
@@ -136,23 +139,31 @@ configurations {
 // 将数据生成的资源加入源码集。
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
+tasks.named('processResources') {
+    exclude '.cache/**'
+}
+
 dependencies {
+    implementation "com.google.re2j:re2j:1.8"
+    jarJar "com.google.re2j:re2j:1.8"
+    additionalRuntimeClasspath "com.google.re2j:re2j:1.8"
     implementation "top.theillusivec4.curios:curios-neoforge:${curios_version}"
     implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
 
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
-    runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    localRuntime "net.mezzdev.config:mezz_config-${minecraft_version}-neoforge:${mezz_config_version}"
 
-    compileOnly "curse.maven:jade-324717:6011258"
-    runtimeOnly "curse.maven:jade-324717:6011258"
+    compileOnly "curse.maven:jade-324717:8591319"
+    runtimeOnly "curse.maven:jade-324717:8591319"
 
-    compileOnly "curse.maven:carry-on-274259:5649344"
+    compileOnly "curse.maven:carry-on-274259:8512888"
 
-    compileOnly "curse.maven:sophisticated-core-618298:7552275"
-    compileOnly "curse.maven:sophisticated-storage-619320:7531079"
-    runtimeOnly "curse.maven:sophisticated-core-618298:7552275"
-    runtimeOnly "curse.maven:sophisticated-storage-619320:7531079"
+    compileOnly "curse.maven:sophisticated-core-618298:10157968"
+    compileOnly "curse.maven:sophisticated-storage-619320:10094567"
+    runtimeOnly "curse.maven:sophisticated-core-618298:10157968"
+    runtimeOnly "curse.maven:sophisticated-storage-619320:10094567"
 
     compileOnly "curse.maven:confluence-1209464:${confluence_file_id}"
     runtimeOnly "curse.maven:confluence-1209464:${confluence_file_id}"

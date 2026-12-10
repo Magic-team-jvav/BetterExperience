@@ -7,10 +7,7 @@ import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.confluence.better_experience.Better_experience;
 import org.confluence.better_experience.client.event.ClientModEvent;
-import org.confluence.better_experience.menu.AutoFishMenu;
-import org.confluence.better_experience.menu.PotionBagMenu;
-import org.confluence.better_experience.menu.ShimmerMenu;
-import org.confluence.better_experience.menu.WoodenArrowMenu;
+import org.confluence.better_experience.menu.*;
 
 import java.util.function.Supplier;
 
@@ -28,6 +25,7 @@ public final class ModMenus {
         () -> new MenuType<>(WoodenArrowMenu::new, FeatureFlags.VANILLA_SET));
 
     public static final Supplier<MenuType<AutoFishMenu>> AUTO_FISH_MENU = TYPES.register("auto_fish", () -> new MenuType<>(AutoFishMenu::new, FeatureFlags.VANILLA_SET));
+    public static final Supplier<MenuType<AmmoChainMenu>> AMMO_CHAIN_MENU = TYPES.register("ammo_chain", () -> IMenuTypeExtension.create((id, inventory, buffer) -> new AmmoChainMenu(id, inventory, buffer.readVarInt())));
     public static final Supplier<MenuType<PotionBagMenu>> POTION_BAG_MENU = TYPES.register("potion_bag", () -> IMenuTypeExtension.create((id, inventory, buffer) -> new PotionBagMenu(id, inventory, buffer.readVarInt())));
 
 

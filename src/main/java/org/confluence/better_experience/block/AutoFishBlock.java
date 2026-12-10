@@ -6,6 +6,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -45,6 +46,7 @@ import org.confluence.better_experience.init.ModBlocks;
 import org.confluence.better_experience.intergration.OptionalMod;
 import org.confluence.better_experience.menu.AutoFishMenu;
 import org.confluence.better_experience.module.autofish.AutoFishManager;
+import org.confluence.better_experience.module.autofish.FishingCatchFilter;
 import org.confluence.better_experience.module.worldoptions.WorldOptions;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -117,7 +119,7 @@ public class AutoFishBlock extends BaseEntityBlock {
         if (state.hasBlockEntity()) {
             BlockEntity entity = level.getBlockEntity(pos);
             if (!level.isClientSide && entity instanceof AutoFishMachineEntity entity1) {
-                player.openMenu(new SimpleMenuProvider(entity1, Component.translatable("block.better_experience.autofish_machine")));
+                player.openMenu(new SimpleMenuProvider(entity1, Component.translatable(getDescriptionId())));
             }
         }
         return ItemInteractionResult.SUCCESS;
@@ -140,6 +142,8 @@ public class AutoFishBlock extends BaseEntityBlock {
 
 
         private @Nullable UUID ownerId;
+        private FishingCatchFilter catchFilter = FishingCatchFilter.DEFAULT;
+        private int filterRevision;
         private @Nullable FishingCycle cycle;
         private final ContainerData dataAccess;
         private final int[] catchSlots;
@@ -244,6 +248,7 @@ public class AutoFishBlock extends BaseEntityBlock {
             try {
                 for (ItemStack caught : AutoFishManager.catchItems(owner,
                     serverLevel, worldPosition, cycle.landing().add(0, -0.16, 0), rod, bait, accessory)) {
+                    if (!catchFilter.accepts(caught)) continue;
                     ItemStack item = caught.copy();
                     insertCatch(item);
                     if (!item.isEmpty()) Containers.dropItemStack(serverLevel, worldPosition.getX() + 0.5,
@@ -301,6 +306,24 @@ public class AutoFishBlock extends BaseEntityBlock {
         public void stop() {
             ownerId = null;
             setCycle(null);
+        }
+
+        public FishingCatchFilter catchFilter() {
+            return catchFilter;
+        }
+
+        public int filterRevision() {
+            return filterRevision;
+        }
+
+        public boolean updateCatchFilter(int revision, FishingCatchFilter filter) {
+            if (revision != filterRevision) return false;
+            if (!catchFilter.equals(filter)) {
+                catchFilter = filter;
+                filterRevision++;
+                setChanged();
+            }
+            return true;
         }
 
         private void startCycle(ServerLevel level, ItemStack rod) {
@@ -415,6 +438,10 @@ public class AutoFishBlock extends BaseEntityBlock {
             super.loadAdditional(tag, registries);
             cycle = null;
             ownerId = tag.getInt("started") != 0 && tag.hasUUID("owner") ? tag.getUUID("owner") : null;
+            catchFilter = tag.contains("catch_filter")
+                ? FishingCatchFilter.CODEC.parse(NbtOps.INSTANCE, tag.get("catch_filter"))
+                .resultOrPartial(Better_experience.LOGGER::warn).orElse(FishingCatchFilter.DEFAULT)
+                : FishingCatchFilter.DEFAULT;
         }
 
         @Override
@@ -436,6 +463,9 @@ public class AutoFishBlock extends BaseEntityBlock {
         @Override
         protected void saveAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
             super.saveAdditional(tag, registries);
+            if (!catchFilter.equals(FishingCatchFilter.DEFAULT)) {
+                tag.put("catch_filter", FishingCatchFilter.CODEC.encodeStart(NbtOps.INSTANCE, catchFilter).getOrThrow());
+            }
             if (ownerId != null) {
                 tag.putInt("started", 1);
                 tag.putUUID("owner", ownerId);

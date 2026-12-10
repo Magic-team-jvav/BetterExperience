@@ -61,7 +61,8 @@
     "accessor.PreviewTextureAccess",
     "accessor.ScreenAccessor",
     "client.AbstractContainerScreenMixin",
-    "client.ConvenienceMovementMixin"
+      "client.ConvenienceMovementMixin",
+      "integration.confluence.JeiRecipeTransferManagerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

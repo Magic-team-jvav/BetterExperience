@@ -37,7 +37,7 @@ final class StackSettingsScreen extends Screen {
     private final List<net.minecraft.client.gui.components.AbstractWidget> rowFields = new ArrayList<>();
     private static ItemIndex cachedIndex;
     private ItemIndex index;
-    private List<SettingsHomeScreen.SearchText> pinyinIndex = List.of();
+    private List<SearchText> pinyinIndex = List.of();
     private List<Entry> matches = List.of();
     private WorldOptions.Values draft;
     private String query = "";
@@ -144,7 +144,7 @@ final class StackSettingsScreen extends Screen {
         } else if (term.isEmpty()) {
             matches = group.entries;
         } else {
-            String pinyin = term.replace(" ", "");
+            String pinyin = SearchText.compact(term);
             var filtered = new ArrayList<Entry>();
             for (int i = 0; i < index.entries.size(); i++) {
                 var entry = index.entries.get(i);
@@ -310,7 +310,7 @@ final class StackSettingsScreen extends Screen {
     }
 
     private record ItemIndex(Language language, ClientPacketListener connection, List<Entry> entries, List<Group> mods,
-                             CompletableFuture<List<SettingsHomeScreen.SearchText>> pinyin) {
+                             CompletableFuture<List<SearchText>> pinyin) {
         static ItemIndex create(Language language, ClientPacketListener connection) {
             var entries = visibleItems(connection).stream().map(Item::getDefaultInstance)
                 .filter(stack -> ExpandedStacking.supports(stack, ExpandedStacking.originalLimit(stack)))
@@ -319,7 +319,7 @@ final class StackSettingsScreen extends Screen {
                 .toList();
             var names = entries.stream().map(Entry::searchName).toList();
             // 后台只处理已经取得的名称，不访问物品或语言资源。
-            var pinyin = CompletableFuture.supplyAsync(() -> names.stream().map(SettingsHomeScreen.SearchText::of).toList());
+            var pinyin = CompletableFuture.supplyAsync(() -> names.stream().map(SearchText::of).toList());
             var byMod = new java.util.TreeMap<String, List<Entry>>();
             for (var entry : entries) {
                 byMod.computeIfAbsent(entry.id.getNamespace(), key -> new ArrayList<>()).add(entry);

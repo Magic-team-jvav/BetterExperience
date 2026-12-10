@@ -11,6 +11,7 @@ import net.minecraft.world.*;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
@@ -39,8 +40,10 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.ToIntFunction;
 
 import static net.minecraft.world.level.block.ChestBlock.FACING;
+import static org.confluence.mod.common.item.common.CoinItem.UPGRADES_COUNT;
 
 public class AutoSellBlock extends BaseEntityBlock {
     public AutoSellBlock(Properties properties) {
@@ -184,42 +187,63 @@ public class AutoSellBlock extends BaseEntityBlock {
 
         private static boolean deposit(Player player, long amount) {
             var extra = ExtraInventory.of(player);
-            var bank = player.getData(ModAttachmentTypes.PIGGY_BANK);
-            var coinSlots = new ArrayList<>(extra.getAllCoins().stream().map(ItemStack::copy).toList());
-            var bankSlots = new ArrayList<ItemStack>(bank.getContainerSize());
-            for (int i = 0; i < bank.getContainerSize(); i++) bankSlots.add(bank.getItem(i).copy());
+            var coinSlots = new ArrayList<>(extra.getAllCoins());
 
-            // 先模拟钱币栏和存钱罐，整笔收入能存下时才更新存储。
-            for (var entry : PlayerUtils.decodeCoin(amount).copper2PlatinumEntries()) {
-                if (entry.getIntValue() <= 0) continue;
-                var coin = new ItemStack(entry.getKey());
-                int remaining = storeCoins(coinSlots, coin, entry.getIntValue(), coin.getMaxStackSize());
-                if (storeCoins(bankSlots, coin, remaining, bank.getMaxStackSize(coin)) != 0) return false;
+            // 在副本上计算进位，整笔收入能存下时才更新实际槽位。
+            long remaining = mergeCoins(coinSlots, amount, ItemStack::getMaxStackSize);
+            if (remaining > 0) {
+                var bank = player.getData(ModAttachmentTypes.PIGGY_BANK);
+                var bankSlots = new ArrayList<ItemStack>(bank.getContainerSize());
+                for (int i = 0; i < bank.getContainerSize(); i++) bankSlots.add(bank.getItem(i));
+                if (mergeCoins(bankSlots, remaining, bank::getMaxStackSize) != 0) return false;
+                for (int i = 0; i < bankSlots.size(); i++) {
+                    if (!ItemStack.matches(bank.getItem(i), bankSlots.get(i)))
+                        bank.setItemNoUpdate(i, bankSlots.get(i));
+                }
+                bank.setChanged();
             }
             for (int i = 0; i < coinSlots.size(); i++) {
                 if (!ItemStack.matches(extra.getCoins(i), coinSlots.get(i))) extra.setCoins(i, coinSlots.get(i));
             }
-            for (int i = 0; i < bankSlots.size(); i++) {
-                if (!ItemStack.matches(bank.getItem(i), bankSlots.get(i))) bank.setItem(i, bankSlots.get(i));
-            }
             return true;
         }
 
-        private static int storeCoins(List<ItemStack> slots, ItemStack coin, int remaining, int limit) {
-            for (ItemStack stack : slots) {
-                if (remaining == 0) return 0;
-                if (!ItemStack.isSameItemSameComponents(stack, coin)) continue;
-                int moved = Math.min(remaining, Math.max(0, limit - stack.getCount()));
-                stack.grow(moved);
-                remaining -= moved;
+        private static long mergeCoins(List<ItemStack> slots, long amount, ToIntFunction<ItemStack> stackLimit) {
+            for (int i = 0; i < slots.size(); i++) {
+                ItemStack stack = slots.get(i);
+                if (stack.isEmpty() || !stack.getComponentsPatch().isEmpty()) continue;
+                long value = coinValue(stack.getItem());
+                if (value == 0) continue;
+                amount += value * stack.getCount();
+                slots.set(i, ItemStack.EMPTY);
             }
-            for (int i = 0; i < slots.size() && remaining > 0; i++) {
-                if (!slots.get(i).isEmpty()) continue;
-                int moved = Math.min(remaining, limit);
-                slots.set(i, coin.copyWithCount(moved));
-                remaining -= moved;
+            int slot = 0;
+            for (var entry : PlayerUtils.decodeCoin(amount).platinum2CopperEntries()) {
+                int count = entry.getIntValue();
+                if (count == 0) continue;
+                ItemStack coin = new ItemStack(entry.getKey());
+                int limit = stackLimit.applyAsInt(coin);
+                long value = coinValue(entry.getKey());
+                while (count > 0) {
+                    while (slot < slots.size() && !slots.get(slot).isEmpty()) slot++;
+                    if (slot == slots.size()) return amount;
+                    int moved = Math.min(count, limit);
+                    slots.set(slot++, coin.copyWithCount(moved));
+                    count -= moved;
+                    amount -= moved * value;
+                }
             }
-            return remaining;
+            return amount;
+        }
+
+        private static long coinValue(Item item) {
+            return switch (PlayerUtils.COIN_2_INDEX.applyAsInt(item)) {
+                case 0 -> (long) UPGRADES_COUNT * UPGRADES_COUNT * UPGRADES_COUNT;
+                case 1 -> (long) UPGRADES_COUNT * UPGRADES_COUNT;
+                case 2 -> UPGRADES_COUNT;
+                case 3 -> 1;
+                default -> 0;
+            };
         }
 
         public AutoSellBlockEntity(BlockPos pos, BlockState blockState) {

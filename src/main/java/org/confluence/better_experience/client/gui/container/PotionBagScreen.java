@@ -2,15 +2,17 @@ package org.confluence.better_experience.client.gui.container;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ChestMenu;
-import net.neoforged.neoforge.network.PacketDistributor;
+import org.confluence.better_experience.Better_experience;
 import org.confluence.better_experience.menu.PotionBagMenu;
-import org.confluence.better_experience.networks.c2s.ServerBoundPacketC2S;
 
 public class PotionBagScreen extends ContainerScreen {
+    private static final ResourceLocation TEXTURE = Better_experience.space("textures/gui/container/potion_bag.png");
     private final PotionBagMenu bagMenu;
     private Button previous;
     private Button next;
@@ -19,21 +21,35 @@ public class PotionBagScreen extends ContainerScreen {
     public PotionBagScreen(ChestMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         bagMenu = (PotionBagMenu) menu;
+        imageHeight = 247;
+        inventoryLabelY = 153;
     }
 
     @Override
     protected void init() {
         super.init();
         previous = addRenderableWidget(Button.builder(Component.literal("<"), button -> action(0))
-            .bounds(leftPos + 64, topPos + 3, 12, 13).build());
+            .bounds(leftPos + 7, topPos + 137, 13, 13).build());
         next = addRenderableWidget(Button.builder(Component.literal(">"), button -> action(1))
-            .bounds(leftPos + 108, topPos + 3, 12, 13).build());
+            .bounds(leftPos + 42, topPos + 137, 13, 13).build());
         collect = addRenderableWidget(Button.builder(Component.empty(), button -> action(2))
-            .bounds(leftPos + 122, topPos + 3, 47, 13).build());
-        addRenderableWidget(Button.builder(Component.translatable("better_experience.gui.fast_storage"),
-                button -> PacketDistributor.sendToServer(new ServerBoundPacketC2S(4)))
-            .bounds(leftPos + 110, topPos + inventoryLabelY - 2, 59, 12).build());
+            .bounds(leftPos + 93, topPos + 5, 76, 15).build());
+        Component fastStorage = Component.translatable("better_experience.potion_bag.store_all");
+        addRenderableWidget(new Button(leftPos + 80, topPos + 135, 75, 25, fastStorage,
+            button -> action(PotionBagMenu.STORE_ALL), narration -> narration.get()) {
+            @Override
+            protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+                graphics.drawString(font, Component.translatable("better_experience.potion_bag.store_button"),
+                    getX() + 4, getY() + 7, 0x404040, false);
+                if (isHoveredOrFocused()) graphics.renderOutline(getX(), getY(), getWidth(), getHeight(), 0xFF606060);
+            }
+        }).setTooltip(Tooltip.create(fastStorage));
         containerTick();
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        graphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
     }
 
     private void action(int action) {
@@ -43,6 +59,7 @@ public class PotionBagScreen extends ContainerScreen {
 
     @Override
     protected void containerTick() {
+        previous.visible = next.visible = bagMenu.pages() > 1;
         previous.active = bagMenu.page() > 0;
         next.active = bagMenu.page() + 1 < bagMenu.pages();
         collect.setMessage(Component.translatable(bagMenu.autoCollect() ? "better_experience.potion_bag.collect_on" : "better_experience.potion_bag.collect_off"));
@@ -51,8 +68,10 @@ public class PotionBagScreen extends ContainerScreen {
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         super.renderLabels(graphics, mouseX, mouseY);
-        graphics.drawCenteredString(font, Component.literal((bagMenu.page() + 1) + "/" + bagMenu.pages()),
-            92, 5, 0x404040);
+        if (bagMenu.pages() > 1) {
+            String page = Integer.toString(bagMenu.page() + 1);
+            graphics.drawString(font, page, 31 - font.width(page) / 2, 139, 0x404040, false);
+        }
         // 显示用的物品堆只有一个物品，数量另外绘制。
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, 300);

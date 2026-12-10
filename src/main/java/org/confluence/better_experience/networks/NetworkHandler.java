@@ -9,7 +9,9 @@ import org.confluence.better_experience.networks.s2c.*;
 public final class NetworkHandler {
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("35");
+        PayloadRegistrar registrar = event.registrar("40");
+        registrar.playToServer(FishingFilterApplyPacket.TYPE, FishingFilterApplyPacket.STREAM_CODEC, FishingFilterApplyPacket::handle);
+        registrar.playToClient(FishingFilterSnapshotPacket.TYPE, FishingFilterSnapshotPacket.STREAM_CODEC, FishingFilterSnapshotPacket::handle);
         registrar.playToServer(AntiRageSettingsPacket.TYPE, AntiRageSettingsPacket.STREAM_CODEC, AntiRageSettingsPacket::handle);
         registrar.playToClient(AntiRageSnapshotPacket.TYPE, AntiRageSnapshotPacket.STREAM_CODEC, AntiRageSnapshotPacket::handle);
         registrar.playToServer(WorldOptionsPacket.TYPE, WorldOptionsPacket.STREAM_CODEC, WorldOptionsPacket::handle);
@@ -21,7 +23,6 @@ public final class NetworkHandler {
         registrar.playToClient(VoidCargoPacket.TYPE, VoidCargoPacket.STREAM_CODEC, VoidCargoPacket::handle);
         registrar.playToClient(VoidStaffRejectedPacket.TYPE, VoidStaffRejectedPacket.STREAM_CODEC, VoidStaffRejectedPacket::handle);
         registrar.playToServer(AmmoChainSettingsPacketC2S.TYPE, AmmoChainSettingsPacketC2S.STREAM_CODEC, AmmoChainSettingsPacketC2S::handle);
-        registrar.playToClient(AmmoChainOpenPacket.TYPE, AmmoChainOpenPacket.STREAM_CODEC, AmmoChainOpenPacket::handle);
         registrar.playBidirectional(PotionApplyPacketC2S.TYPE, PotionApplyPacketC2S.STREAM_CODEC, PotionApplyPacketC2S::handle);
         registrar.playToServer(FluidStaffSettingsPacketC2S.TYPE, FluidStaffSettingsPacketC2S.STREAM_CODEC, FluidStaffSettingsPacketC2S::handle);
         registrar.playToServer(FluidStaffActionPacketC2S.TYPE, FluidStaffActionPacketC2S.STREAM_CODEC, FluidStaffActionPacketC2S::handle);
@@ -32,6 +33,7 @@ public final class NetworkHandler {
         registrar.playToServer(StaffSelectionPacketC2S.TYPE, StaffSelectionPacketC2S.STREAM_CODEC, StaffSelectionPacketC2S::handle);
         registrar.playToServer(ServerBoundPacketC2S.TYPE, ServerBoundPacketC2S.STREAM_CODEC, ServerBoundPacketC2S::handle);
         registrar.playToServer(SearchJeiIngredientsPacketC2S.TYPE, SearchJeiIngredientsPacketC2S.STREAM_CODEC, SearchJeiIngredientsPacketC2S::handle);
+        registrar.playToClient(NearbyRecipeTransferResultPacket.TYPE, NearbyRecipeTransferResultPacket.STREAM_CODEC, NearbyRecipeTransferResultPacket::handle);
 
         registrar.playToClient(EnderChestItemsS2C.TYPE, EnderChestItemsS2C.STREAM_CODEC, EnderChestItemsS2C::handle);
         registrar.playToClient(ClientBoundConfigPacket.TYPE, ClientBoundConfigPacket.STREAM_CODEC, ClientBoundConfigPacket::handle);

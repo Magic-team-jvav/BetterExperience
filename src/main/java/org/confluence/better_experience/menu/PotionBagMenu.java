@@ -20,6 +20,7 @@ import org.jetbrains.annotations.NotNull;
 public class PotionBagMenu extends ChestMenu {
     private static final int ROWS = 6;
     public static final int PAGE_SIZE = ROWS * 9;
+    public static final int STORE_ALL = 3;
     private final SimpleContainer display;
     private final Player owner;
     private final ItemStack sourceBag;
@@ -76,7 +77,7 @@ public class PotionBagMenu extends ChestMenu {
     @Override
     protected @NotNull Slot addSlot(Slot slot) {
         if (slots.size() < PAGE_SIZE) {
-            return super.addSlot(new Slot(slot.container, slot.getContainerSlot(), slot.x, slot.y) {
+            return super.addSlot(new Slot(slot.container, slot.getContainerSlot(), slot.x, slot.y + 9) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return false;
@@ -88,7 +89,7 @@ public class PotionBagMenu extends ChestMenu {
                 }
             });
         }
-        return super.addSlot(new Slot(slot.container, slot.getContainerSlot(), slot.x, slot.y) {
+        return super.addSlot(new Slot(slot.container, slot.getContainerSlot(), slot.x, slot.y + 25) {
             @Override
             public boolean mayPickup(Player player) {
                 return getContainerSlot() != sourceSlot;
@@ -128,7 +129,7 @@ public class PotionBagMenu extends ChestMenu {
     private void refresh() {
         if (owner.level().isClientSide) return;
         var contents = PotionBagStorage.read(sourceBag);
-        pages.set(Math.max(1, (contents.entries().size() + PAGE_SIZE) / PAGE_SIZE));
+        pages.set(Math.max(1, (contents.entries().size() + PAGE_SIZE - 1) / PAGE_SIZE));
         page.set(Math.min(page.get(), pages() - 1));
         collecting.set(contents.autoCollect() ? 1 : 0);
         for (int i = 0; i < PAGE_SIZE; i++) {
@@ -158,7 +159,9 @@ public class PotionBagMenu extends ChestMenu {
         if (player.level().isClientSide || !stillValid(player)) return false;
         if (button == 2) toggleAutoCollect();
         else if (button == 0 || button == 1) page.set(Math.clamp(page.get() + (button == 0 ? -1 : 1), 0, pages() - 1));
-        else return false;
+        else if (button == STORE_ALL) {
+            for (int i = PAGE_SIZE; i < slots.size(); i++) storePotion(slots.get(i));
+        } else return false;
         broadcastChanges();
         return true;
     }
@@ -204,18 +207,23 @@ public class PotionBagMenu extends ChestMenu {
         return item.copyWithCount(amount);
     }
 
+    private boolean storePotion(Slot slot) {
+        if (slot.getContainerSlot() == sourceSlot) return false;
+        ItemStack stack = slot.getItem();
+        if (PotionBagStorage.insert(sourceBag, stack, stack.getCount()) == 0) return false;
+        if (stack.isEmpty()) slot.set(ItemStack.EMPTY);
+        else slot.setChanged();
+        return true;
+    }
+
     @Override
     public ItemStack quickMoveStack(Player player, int slotId) {
         if (player.level().isClientSide || !stillValid(player) || slotId < 0 || slotId >= slots.size())
             return ItemStack.EMPTY;
         if (slotId >= PAGE_SIZE) {
             Slot slot = slots.get(slotId);
-            if (slot.getContainerSlot() == sourceSlot) return ItemStack.EMPTY;
-            ItemStack item = slot.getItem();
-            ItemStack original = item.copy();
-            if (PotionBagStorage.insert(sourceBag, item, item.getCount()) == 0) return ItemStack.EMPTY;
-            slot.setChanged();
-            return original;
+            ItemStack original = slot.getItem().copy();
+            return storePotion(slot) ? original : ItemStack.EMPTY;
         }
         int index = page.get() * PAGE_SIZE + slotId;
         var contents = PotionBagStorage.read(sourceBag);

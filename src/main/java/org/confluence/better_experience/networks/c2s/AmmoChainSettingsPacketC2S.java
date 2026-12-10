@@ -10,13 +10,13 @@ import org.confluence.better_experience.Better_experience;
 import org.confluence.better_experience.data.component.AmmoChainCursor;
 import org.confluence.better_experience.data.component.AmmoChainSettings;
 import org.confluence.better_experience.init.ModDataComponentTypes;
-import org.confluence.better_experience.item.AmmoChain;
+import org.confluence.better_experience.menu.AmmoChainMenu;
 import org.confluence.better_experience.module.ammochain.AmmoChainManager;
 
-public record AmmoChainSettingsPacketC2S(int slot, AmmoChainSettings settings) implements CustomPacketPayload {
+public record AmmoChainSettingsPacketC2S(int containerId, AmmoChainSettings settings) implements CustomPacketPayload {
     public static final Type<AmmoChainSettingsPacketC2S> TYPE = new Type<>(Better_experience.space("ammo_chain_settings"));
     public static final StreamCodec<RegistryFriendlyByteBuf, AmmoChainSettingsPacketC2S> STREAM_CODEC = StreamCodec.composite(
-        ByteBufCodecs.VAR_INT, AmmoChainSettingsPacketC2S::slot, AmmoChainSettings.STREAM_CODEC,
+        ByteBufCodecs.VAR_INT, AmmoChainSettingsPacketC2S::containerId, AmmoChainSettings.STREAM_CODEC,
         AmmoChainSettingsPacketC2S::settings, AmmoChainSettingsPacketC2S::new);
 
     @Override
@@ -27,15 +27,15 @@ public record AmmoChainSettingsPacketC2S(int slot, AmmoChainSettings settings) i
     public static void handle(AmmoChainSettingsPacketC2S packet, IPayloadContext context) {
         context.enqueueWork(() -> {
             var player = context.player();
-            if (player.isSpectator() || packet.slot < 0 || packet.slot >= player.getInventory().items.size() && packet.slot != 40)
-                return;
-            var stack = player.getInventory().getItem(packet.slot);
-            if (!(stack.getItem() instanceof AmmoChain)) return;
-            var previous = stack.getOrDefault(ModDataComponentTypes.AMMO_CHAIN_SETTINGS.get(), AmmoChainSettings.defaults());
+            if (player.isSpectator() || !(player.containerMenu instanceof AmmoChainMenu menu)
+                || menu.containerId != packet.containerId || !menu.stillValid(player)) return;
+            var stack = menu.source();
+            var previous = menu.settings();
             for (var entry : packet.settings.entries()) {
                 if (entry.isEmpty()) continue;
                 var ammo = entry.ammo();
-                if (!AmmoChainManager.isAmmo(ammo)) return;
+                if (!AmmoChainManager.isAmmo(ammo) || !ammo.isItemEnabled(player.level().enabledFeatures())) return;
+                if (AmmoChainManager.isCatalogAmmo(ammo, player.level().enabledFeatures())) continue;
                 boolean owned = AmmoChainManager.hasAmmo(player, ammo);
                 boolean retained = previous.entries().stream().anyMatch(item -> ItemStack.isSameItemSameComponents(item.ammo(), ammo));
                 if (!owned && !retained) return;

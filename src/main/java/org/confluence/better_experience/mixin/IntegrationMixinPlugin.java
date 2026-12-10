@@ -11,15 +11,20 @@ import java.util.Set;
 
 public final class IntegrationMixinPlugin implements IMixinConfigPlugin {
     private boolean confluenceLoaded;
+    private boolean jeiLoaded;
 
     @Override
     public void onLoad(String mixinPackage) {
         LoadingModList mods = LoadingModList.get();
         confluenceLoaded = OptionalMod.CONFLUENCE.isDiscovered(mods);
+        jeiLoaded = OptionalMod.JEI.isDiscovered(mods);
     }
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.endsWith(".JeiRecipeTransferManagerMixin")) {
+            return confluenceLoaded && jeiLoaded;
+        }
         if (mixinClassName.contains(".mixin.integration.confluence.")) {
             return confluenceLoaded;
         }

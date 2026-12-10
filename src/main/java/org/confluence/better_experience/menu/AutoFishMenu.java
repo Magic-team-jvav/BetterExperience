@@ -1,5 +1,6 @@
 package org.confluence.better_experience.menu;
 
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -10,9 +11,12 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.confluence.better_experience.block.AutoFishBlock;
 import org.confluence.better_experience.init.ModMenus;
 import org.confluence.better_experience.intergration.OptionalMod;
+import org.confluence.better_experience.module.autofish.FishingCatchFilter;
+import org.confluence.better_experience.networks.s2c.FishingFilterSnapshotPacket;
 import org.confluence.mod.common.item.fishing.IBait;
 import org.confluence.terra_curio.common.item.curio.BaseCurioItem;
 import org.jetbrains.annotations.NotNull;
@@ -20,6 +24,7 @@ import org.jetbrains.annotations.NotNull;
 public class AutoFishMenu extends ChestMenu {
     public static final int START = 0;
     public static final int STOP = 1;
+    public static final int OPEN_FILTER = 2;
     private static final int ROWS = 6;
     public static final int CATCH_SLOTS = ROWS * 9;
     public static final int ROD_SLOT = CATCH_SLOTS;
@@ -54,7 +59,7 @@ public class AutoFishMenu extends ChestMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int button) {
-        if (player.level().isClientSide || !stillValid(player)
+        if (!(player instanceof ServerPlayer serverPlayer) || !stillValid(player)
             || !(getContainer() instanceof AutoFishBlock.AutoFishMachineEntity machine)) return false;
         return switch (button) {
             case START -> machine.tryStart(player);
@@ -62,8 +67,24 @@ public class AutoFishMenu extends ChestMenu {
                 machine.stop();
                 yield true;
             }
+            case OPEN_FILTER -> {
+                sendFilter(serverPlayer, machine, FishingFilterSnapshotPacket.Result.OPEN);
+                yield true;
+            }
             default -> false;
         };
+    }
+
+    public void applyFilter(ServerPlayer player, int revision, FishingCatchFilter filter) {
+        if (!stillValid(player) || !(getContainer() instanceof AutoFishBlock.AutoFishMachineEntity machine)) return;
+        boolean saved = machine.updateCatchFilter(revision, filter);
+        sendFilter(player, machine, saved ? FishingFilterSnapshotPacket.Result.SAVED : FishingFilterSnapshotPacket.Result.CHANGED);
+    }
+
+    private void sendFilter(ServerPlayer player, AutoFishBlock.AutoFishMachineEntity machine,
+                            FishingFilterSnapshotPacket.Result result) {
+        PacketDistributor.sendToPlayer(player, new FishingFilterSnapshotPacket(
+            containerId, machine.filterRevision(), machine.catchFilter(), result));
     }
 
     public AutoFishMenu(int containerId, Inventory playerInventory) {
@@ -77,7 +98,7 @@ public class AutoFishMenu extends ChestMenu {
         this.access = pAccess;
         for (int index = 0; index < EQUIPMENT_COUNT; index++) {
             int equipment = index;
-            addSlot(new Slot(container, ROD_SLOT + index, 64 + index * 18, -16) {
+            addSlot(new Slot(container, ROD_SLOT + index, 62 + index * 18, equipmentEnabled() ? 15 : -16) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     if (!equipmentEnabled()) return false;
@@ -109,14 +130,17 @@ public class AutoFishMenu extends ChestMenu {
 
     @Override
     protected @NotNull Slot addSlot(Slot slot) {
-        if (slots.size() < CATCH_SLOTS) {
-            slot = new Slot(slot.container, slot.getContainerSlot(), slot.x, slot.y) {
+        int index = slots.size();
+        int y = slot.y + (equipmentEnabled() && index < EQUIPMENT_MENU_START ? 26 : 0);
+        if (index < CATCH_SLOTS) {
+            return super.addSlot(new Slot(slot.container, slot.getContainerSlot(), slot.x, y) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return false;
                 }
-            };
+            });
         }
+        if (y != slot.y) return super.addSlot(new Slot(slot.container, slot.getContainerSlot(), slot.x, y));
         return super.addSlot(slot);
     }
 

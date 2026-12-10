@@ -7,6 +7,7 @@ import net.neoforged.neoforge.client.event.*;
 import org.confluence.better_experience.Better_experience;
 import org.confluence.better_experience.client.StaffKeyMappings;
 import org.confluence.better_experience.client.buffer.StaffHighlightShader;
+import org.confluence.better_experience.client.gui.AmmoChainScreen;
 import org.confluence.better_experience.client.gui.container.AutoFishScreen;
 import org.confluence.better_experience.client.gui.container.PotionBagScreen;
 import org.confluence.better_experience.client.gui.container.ShimmerScreen;
@@ -42,6 +43,7 @@ public class ClientModEvent {
     @SubscribeEvent
     public static void registerMenuScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenus.WOODEN_ARROW_MENU.get(), WoodenArrowScreen::new);
+        event.register(ModMenus.AMMO_CHAIN_MENU.get(), AmmoChainScreen::new);
         event.register(ModMenus.AUTO_FISH_MENU.get(), AutoFishScreen::new);
         event.register(ModMenus.POTION_BAG_MENU.get(), PotionBagScreen::new);
         event.register(ModMenus.SHIMMER.get(), ShimmerScreen::new);

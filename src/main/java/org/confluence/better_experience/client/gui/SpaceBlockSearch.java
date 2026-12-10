@@ -18,6 +18,6 @@ public record SpaceBlockSearch(List<String> terms) {
     public boolean matches(String name, String id) {
         return terms.stream().allMatch(term -> term.startsWith("@")
             ? id.substring(0, id.indexOf(':')).contains(term.substring(1))
-            : name.contains(term) || id.contains(term));
+            : id.contains(term) || SearchText.of(name).matches(term, term));
     }
 }

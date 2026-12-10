@@ -23,7 +23,6 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.spawning.adjustments", "Custom mob spawning: %s", "调整自然刷怪：%s");
         addTranslation("better_experience.spawning.adjustments_help", "Apply the spawn rate, cap and mob filters set in Mob Spawning.", "应用刷怪设置中的频率、上限和生物筛选。");
         ModItems.addTranslations(this::add, chinese);
-        addTranslation("better_experience.world_options.spawning", "Mob spawning", "刷怪设置");
         addTranslation("key.better_experience.world_options", "Open Better Experience settings", "打开更好的体验设置");
         addTranslation("better_experience.world_options.anti_rage", "Anti-rage mode: %s", "防急眼模式：%s");
         addTranslation("better_experience.world_options.anti_rage_help", "Enable assistance for consecutive deaths.", "开启连续死亡辅助。");
@@ -97,12 +96,12 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.world_options.ammo_saver_help", "A stack at or above the threshold is not consumed. Auto uses 64 for normal stacks and 100 for expanded stacks.", "单组弹药达到阈值时不消耗。自动模式下普通堆叠为 64，扩展堆叠为 100。");
         addTranslation("better_experience.settings_home.title", "Better Experience Settings", "更好的体验设置");
         addTranslation("better_experience.settings_home.search", "Search features", "搜索功能");
-        addTranslation("better_experience.shimmer.preview", "Preview: all", "全部转换预览");
-        addTranslation("better_experience.shimmer.preview_one", "Preview: one batch", "单次转换预览");
-        addTranslation("better_experience.shimmer.convert_one", "Convert once", "单次转换");
+        addTranslation("better_experience.shimmer.preview", "Preview all", "全部转换预览");
+        addTranslation("better_experience.shimmer.preview_one", "Preview once", "单次转换预览");
+        addTranslation("better_experience.shimmer.convert_one", "Once", "单次转换");
         addTranslation("better_experience.shimmer.output", "Output", "产物");
         addTranslation("better_experience.shimmer.convert", "Convert all", "全部转换");
-        addTranslation("better_experience.shimmer.title", "Shimmer Transmutation", "微光转换");
+        addTranslation("better_experience.shimmer.title", "Shimmer", "微光转换");
         addTranslation("better_experience.shimmer.ship_hint", "Right-click to consume this ship and unlock Shimmer Transmutation in Better Experience settings.", "右键消耗瓶中微光船，即可在更好的体验设置中使用微光转换。");
         addTranslation("better_experience.shimmer.unlocked", "Shimmer Transmutation unlocked. Open it from Better Experience Settings.", "已解锁微光转换，可从更好的体验设置中打开。");
         addTranslation("better_experience.shimmer.already_unlocked", "Shimmer Transmutation is already unlocked.", "你已经解锁了微光转换。");
@@ -122,7 +121,6 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.spawning.apply", "Apply multipliers", "应用倍率");
         addTranslation("better_experience.spawning.reset", "Reset to 1×", "恢复 1 倍");
         addTranslation("better_experience.spawning.mobs", "Spawn environment & mobs", "刷怪环境与生物筛选");
-        addTranslation("better_experience.spawning.other", "Other settings", "其他设置");
         addTranslation("better_experience.spawning.join_world", "Join a world to adjust spawning", "进入世界后可调整刷怪");
         addTranslation("better_experience.spawning.loading", "Reading server data…", "正在读取服务端数据…");
         addTranslation("better_experience.spawning.world_scope", "Current world  |  Natural spawning", "当前世界  |  自然刷怪");
@@ -199,20 +197,18 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.void_staff.next_property", "Next property", "下一属性");
         addTranslation("better_experience.void_staff.previous_value", "Previous value", "上一取值");
         addTranslation("better_experience.void_staff.next_value", "Next value", "下一取值");
-        addTranslation("better_experience.ammo_chain.title", "Ammo Chain", "弹药链");
         addTranslation("better_experience.ammo_chain.slot", "Slot %s", "槽位 %s");
         addTranslation("better_experience.ammo_chain.slot_details", "Slot %s\n%s × %s", "槽位 %s\n%s × %s");
         addTranslation("better_experience.ammo_chain.empty", "Empty", "空槽");
-        addTranslation("better_experience.ammo_chain.add_slot", "Add slot", "添加槽位");
-        addTranslation("better_experience.ammo_chain.clear", "Clear", "清空");
+        addTranslation("better_experience.ammo_chain.chamber_help", "Scroll to change shots. Right-click to remove.", "滚轮调整发数，右键移除。");
+        addTranslation("better_experience.ammo_chain.choose_help", "Click to append. Shift-click to replace the selected slot.", "点击加入末尾，Shift 点击替换选中槽位。");
         addTranslation("better_experience.ammo_chain.shots", "Shots", "连射数量");
         addTranslation("better_experience.ammo_chain.search", "Search ammo", "搜索弹药");
         addTranslation("better_experience.ammo_chain.enabled", "Enabled", "已启用");
         addTranslation("better_experience.ammo_chain.disabled", "Disabled", "已停用");
         addTranslation("better_experience.ammo_chain.enabled_help", "Carry to cycle shots; missing ammo is skipped", "携带并启用时循环发射，缺弹自动跳过");
-        addTranslation("better_experience.ammo_chain.cancel", "Cancel", "取消");
         addTranslation("better_experience.ammo_chain.save", "Save", "保存");
-        addTranslation("better_experience.ammo_chain.no_ammo", "No matching ammo", "背包中无匹配弹药");
+        addTranslation("better_experience.ammo_chain.no_ammo", "No matching ammo", "没有匹配的弹药");
         addTranslation("better_experience.ammo_chain.tooltip.configure", "RMB: configure ammo and counts", "右键配置弹药与数量");
         addTranslation("better_experience.ammo_chain.tooltip.use", "Carry and enable the chain to use ammo from your inventory in order.", "随身携带并启用后，按设定顺序使用背包中的弹药。");
         addTranslation("better_experience.ammo_chain.tooltip.slots", "%s slots  |  Missing ammo is skipped", "%s 个槽位｜缺弹自动跳过");
@@ -236,7 +232,7 @@ public final class ModLanguageProvider extends LanguageProvider {
 
         addTranslation("better_experience.space.title", "Space Staff", "空间法杖");
         addTranslation("better_experience.space.search", "Search blocks", "搜索方块");
-        addTranslation("better_experience.space.search_help", "Name / ID / @mod | RMB: clear", "名称 / ID / @模组｜右键清空");
+        addTranslation("better_experience.space.search_help", "Name, pinyin, ID or @mod. Right-click to clear.", "支持名称、拼音、ID 或 @模组。右键清空。");
         addTranslation("better_experience.space.no_results", "No matching blocks", "无匹配方块");
         addTranslation("better_experience.space.pick", "Pick", "取样");
         addTranslation("better_experience.space.properties", "States %s/%s", "状态 %s/%s");
@@ -317,6 +313,8 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.tooltip.potion_bag.exceptions", "Some effects have different thresholds. Instant effects cannot be sustained.", "部分效果另有数量要求，瞬间效果无法常驻。");
 
         addTranslation("better_experience.gui.fast_storage", "Fast Storage", "一键存储");
+        addTranslation("better_experience.potion_bag.store_button", "Store all", "一键收纳");
+        addTranslation("better_experience.potion_bag.store_all", "Store all potions from your inventory", "将物品栏里的药水全部收进药水袋");
         addTranslation("better_experience.world_options.auto_fishing", "Automatic fishing: %s", "自动钓鱼：%s");
         addTranslation("better_experience.world_options.auto_fishing_help", "Allow automatic fishing machines to run in this world.", "允许当前世界的自动钓鱼机运行。");
         addTranslation("better_experience.autofish.disabled", "Automatic fishing is disabled in this world.", "当前世界已关闭自动钓鱼。");
@@ -334,6 +332,36 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.autofish.slot.accessory", "Fishing accessory (optional)", "钓鱼饰品（可选）");
         addTranslation("better_experience.autofish.start", "Start", "启动");
         addTranslation("better_experience.autofish.stop", "Stop", "停止");
+        addTranslation("better_experience.autofish.filter.button", "Filter", "筛选");
+        addTranslation("better_experience.autofish.filter.title", "Catch filter", "渔获筛选");
+        addTranslation("better_experience.autofish.filter.fish", "Fish", "鱼类");
+        addTranslation("better_experience.autofish.filter.crate", "Crates", "宝匣");
+        addTranslation("better_experience.autofish.filter.accessory", "Accessories", "饰品");
+        addTranslation("better_experience.autofish.filter.gear", "Gear & tools", "武器和工具");
+        addTranslation("better_experience.autofish.filter.junk", "Junk", "杂物");
+        addTranslation("better_experience.autofish.filter.other", "Other", "其他");
+        addTranslation("better_experience.autofish.filter.keep", "Keep", "保留");
+        addTranslation("better_experience.autofish.filter.discard", "Discard", "丢弃");
+        addTranslation("better_experience.autofish.filter.excluded_items", "Excluded items", "排除物品");
+        addTranslation("better_experience.autofish.filter.saved", "Saved", "已保存");
+        addTranslation("better_experience.autofish.filter.rule", "+ Rule", "+ 规则");
+        addTranslation("better_experience.autofish.filter.search_help",
+            "Search by item name, pinyin or ID.\n\n# Example: #minecraft:fishes\nFinds all items in the fish tag.\n\n/ Example: /crate\nFinds IDs containing crate.\nStart with / to use a regular expression.",
+            "可用物品名、拼音或 ID 搜索。\n\n标签示例 #minecraft:fishes\n找出鱼类标签里的所有物品。\n\n正则示例 /crate\n找出 ID 里含有 crate 的物品。\n以 / 开头即可使用正则。");
+        addTranslation("better_experience.autofish.filter.rule_help",
+            "Add the entered tag or regex.\nMatching catches are discarded after you apply.",
+            "添加输入的标签或正则。\n点「应用」后，匹配的渔获会被丢弃。");
+        addTranslation("better_experience.autofish.filter.invalid_rule", "Invalid tag or regex", "标签或正则格式无效");
+        addTranslation("better_experience.autofish.filter.search", "Search items or IDs", "搜索物品或 ID");
+        addTranslation("better_experience.autofish.filter.remove", "Remove", "移除");
+        addTranslation("better_experience.autofish.filter.exclude", "Exclude", "排除");
+        addTranslation("better_experience.autofish.filter.reset", "Reset defaults", "恢复默认");
+        addTranslation("better_experience.autofish.filter.apply", "Apply", "应用");
+        addTranslation("better_experience.autofish.filter.empty", "Search to exclude items.", "搜索物品并加入排除名单。");
+        addTranslation("better_experience.autofish.filter.no_results", "No matching items", "没有匹配的物品");
+        addTranslation("better_experience.autofish.filter.limit", "You can exclude up to %s items.", "最多可排除 %s 种物品。");
+        addTranslation("better_experience.autofish.filter.changed", "Filter changed. Reloaded.", "筛选设置已被修改，已重新加载。");
+        addTranslation("better_experience.autofish.filter.shortcut", "Middle-click to exclude this item", "中键将此物品加入排除名单");
         addTranslation("better_experience.autofish.missing_rod", "Insert a fishing rod in the top-left slot.", "请在上方左侧槽位放入钓竿。");
         addTranslation("better_experience.autofish.missing_water", "The machine needs a water source directly beneath it.", "机器正下方需要一格水源。");
         addTranslation("better_experience.gui.open_config", "Open Better Experience Settings", "打开更好的体验设置");
@@ -364,13 +392,11 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.configuration.auto_save_money", "Automatically store coins in the Piggy Bank", "自动将钱币存入猪猪存钱罐");
         addTranslation("better_experience.configuration.auto_save_money.tooltip", "Carry a Piggy Bank to store coins from your inventory automatically.", "随身携带猪猪存钱罐时，自动存入普通物品栏里的钱币。");
         addTranslation("better_experience.jei.nearby_transfer.tooltip", "Uses your inventory first, then tries nearby chests and barrels for missing ingredients.", "优先使用背包材料，缺少时尝试从附近的箱子和木桶补齐。");
-        addTranslation("better_experience.jei.nearby_transfer.limit", "Nearby storage fills one recipe at a time.", "从附近容器补料时，每次填入一份配方。");
         addTranslation("better_experience.jei.nearby_transfer.failed", "Could not fill the recipe. Check your materials and leave room in your inventory for the current ingredients.", "无法填入配方。请检查材料，并在背包中留出空间收回合成格里的物品。");
         addTranslation("better_experience.configuration.quick_jei_fetch", "Fill JEI recipes from nearby containers", "JEI 从附近容器补料");
 
         addTranslation("better_experience.info.forbidden_magic_boom_staff", "The Magic Boom Staff is disabled in this world. Enable it in the item settings.", "当前世界已禁用法爆魔杖，可在模组的物品设置中启用。");
 
-        addTranslation("block.better_experience.autofish_machine", "Automatic Fishing Machine", "自动钓鱼机");
         addTranslation("block.better_experience.auto_fish_block", "Automatic Fishing Machine", "自动钓鱼机");
     }
 

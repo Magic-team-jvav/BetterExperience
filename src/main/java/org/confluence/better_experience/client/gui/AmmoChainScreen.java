@@ -1,32 +1,43 @@
 package org.confluence.better_experience.client.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.confluence.better_experience.Better_experience;
 import org.confluence.better_experience.client.gui.widget.LiveSearchBox;
 import org.confluence.better_experience.data.component.AmmoChainSettings;
-import org.confluence.better_experience.item.AmmoChain;
+import org.confluence.better_experience.menu.AmmoChainMenu;
 import org.confluence.better_experience.module.ammochain.AmmoChainManager;
 import org.confluence.better_experience.networks.c2s.AmmoChainSettingsPacketC2S;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 // 界面槽位只展示配置样本，实际弹药保存在玩家物品栏。
-public final class AmmoChainScreen extends Screen {
-    private static final int PANEL_WIDTH = 380;
-    private static final int PANEL_HEIGHT = 220;
-    private static final int CHAMBERS_PER_PAGE = 12;
-    private final int slot;
-    private ItemStack source = ItemStack.EMPTY;
+public final class AmmoChainScreen extends AbstractContainerScreen<AmmoChainMenu> {
+    private static final int PANEL_WIDTH = 176;
+    private static final int PANEL_HEIGHT = 198;
+    private static final int CHAMBERS_PER_PAGE = 6;
+    private static final int GRID_COLUMNS = 6;
+    private static final int GRID_ROWS = 3;
+    private static final int SLOT_SIZE = 18;
+    private static final ResourceLocation TEXTURE =
+        Better_experience.space("textures/gui/container/ammo_chain.png");
     private AmmoChainSettings settings;
     private List<AmmoChoice> ammunition = List.of();
     private List<AmmoChoice> results = List.of();
@@ -36,29 +47,25 @@ public final class AmmoChainScreen extends Screen {
     private int chamberPage;
     private int left;
     private int top;
-    private int panelWidth;
-    private int gridColumns;
-    private int gridRows;
-    private int cellSize;
-    private int inventoryTicks;
+    private int ammoRow;
     private String query = "";
     private boolean changingCount;
-    private boolean compact;
     private EditBox count;
-    private Button add;
+    private EditBox searchField;
     private Button enabled;
     private Button previous;
-    private Button pages;
     private Button next;
     private Button save;
 
-    private record AmmoChoice(ItemStack sample, int available, String name, String id) {
+    private record AmmoChoice(ItemStack sample, String name, String id) {
     }
 
-    public AmmoChainScreen(int slot, AmmoChainSettings settings) {
-        super(text("title"));
-        this.slot = slot;
-        this.settings = settings;
+    public AmmoChainScreen(AmmoChainMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title);
+        imageWidth = PANEL_WIDTH;
+        imageHeight = PANEL_HEIGHT + AmmoChainMenu.INVENTORY_GAP;
+        inventoryLabelY = 116;
+        settings = menu.settings();
     }
 
     private static Component text(String key, Object... arguments) {
@@ -67,65 +74,63 @@ public final class AmmoChainScreen extends Screen {
 
     @Override
     protected void init() {
-        compact = width < PANEL_WIDTH;
-        panelWidth = compact ? 320 : PANEL_WIDTH;
-        gridColumns = compact ? 6 : 9;
-        gridRows = compact ? 6 : 4;
-        cellSize = compact ? 16 : 18;
-        left = (width - panelWidth) / 2;
-        top = Math.max(0, (height - PANEL_HEIGHT) / 2);
-        if (source.isEmpty() && minecraft.player != null) source = minecraft.player.getInventory().getItem(slot);
+        super.init();
+        left = leftPos;
+        top = topPos;
         chambers.clear();
         ammoButtons.clear();
         for (int index = 0; index < CHAMBERS_PER_PAGE; index++) {
             int localIndex = index;
-            chambers.add(addRenderableWidget(new ChamberButton(button -> selectChamber(chamberPage * CHAMBERS_PER_PAGE + localIndex))));
+            chambers.add(addRenderableWidget(new ChamberButton(left + 7 + index * SLOT_SIZE, top + 16,
+                button -> selectChamber(chamberPage * CHAMBERS_PER_PAGE + localIndex))));
         }
         previous = addRenderableWidget(Button.builder(Component.literal("<"), button -> changeChamberPage(-1))
-            .bounds(left + 10, top + 175, 26, 18).build());
-        pages = addRenderableWidget(Button.builder(Component.empty(), button -> changeChamberPage(1))
-            .bounds(left + 40, top + 175, 112, 18).build());
+            .bounds(left + 119, top + 19, 14, 13).build());
         next = addRenderableWidget(Button.builder(Component.literal(">"), button -> changeChamberPage(1))
-            .bounds(left + 156, top + 175, 26, 18).build());
-        add = addRenderableWidget(Button.builder(text("add_slot"), button -> addSlot())
-            .bounds(left + 10, top + 198, 84, 18).build());
+            .bounds(left + 154, top + 19, 14, 13).build());
         enabled = addRenderableWidget(Button.builder(Component.empty(), button -> {
             settings = settings.withEnabled(!settings.enabled());
             updateControls();
-        }).bounds(left + 98, top + 198, 84, 18).build());
-        addRenderableWidget(Button.builder(text("clear"), button -> setAmmo(ItemStack.EMPTY))
-            .bounds(left + (compact ? 266 : 322), top + 23, compact ? 44 : 48, 18).build());
-        count = addRenderableWidget(new EditBox(font, left + (compact ? 232 : 263), top + 46,
-            compact ? 38 : 54, 18, text("shots")));
+        }).bounds(left + 119, top + 4, 49, 13).build());
+        count = addRenderableWidget(new EditBox(font, left + 131, top + 51, 24, 13, text("shots")) {
+            @Override
+            public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+                if (isFocused()) super.renderWidget(graphics, mouseX, mouseY, partialTick);
+                else
+                    graphics.drawString(font, getValue(), left + 143 - font.width(getValue()) / 2, top + 53, 0x404040, false);
+            }
+        });
+        count.setBordered(false);
+        count.setTextColor(0x404040);
         count.setMaxLength(4);
         count.setFilter(value -> value.isEmpty() || value.chars().allMatch(Character::isDigit));
         count.setResponder(this::changeCount);
-        addRenderableWidget(Button.builder(Component.literal("−"), button -> adjustCount(-1))
-            .bounds(left + (compact ? 274 : 322), top + 46, compact ? 16 : 22, 18).build());
+        addRenderableWidget(Button.builder(Component.literal("-"), button -> adjustCount(-1))
+            .bounds(left + 119, top + 51, 11, 13).build());
         addRenderableWidget(Button.builder(Component.literal("+"), button -> adjustCount(1))
-            .bounds(left + (compact ? 294 : 348), top + 46, compact ? 16 : 22, 18).build());
-        var search = addRenderableWidget(new LiveSearchBox(font, left + 199, top + (compact ? 69 : 87),
-            compact ? 111 : 171, 18,
+            .bounds(left + 156, top + 51, 12, 13).build());
+        searchField = addRenderableWidget(new LiveSearchBox(font, left + 11, top + 44, 100, 13,
             text("search"), query, value -> {
             query = value;
+            ammoRow = 0;
             filterAmmunition();
         }));
-        search.setHint(text("search"));
-        search.setTooltip(Tooltip.create(Component.translatable("better_experience.space.search_help")));
-        for (int row = 0; row < gridRows; row++) {
-            for (int column = 0; column < gridColumns; column++) {
-                int index = row * gridColumns + column;
-                ammoButtons.add(addRenderableWidget(new AmmoButton(left + (compact ? 199 : 203) + column * cellSize,
-                    top + (compact ? 91 : 111) + row * cellSize, cellSize,
+        searchField.setBordered(false);
+        searchField.setHint(text("search"));
+        searchField.setTooltip(Tooltip.create(Component.translatable("better_experience.space.search_help")));
+        for (int row = 0; row < GRID_ROWS; row++) {
+            for (int column = 0; column < GRID_COLUMNS; column++) {
+                int index = row * GRID_COLUMNS + column;
+                ammoButtons.add(addRenderableWidget(new AmmoButton(left + 7 + column * SLOT_SIZE,
+                    top + 58 + row * SLOT_SIZE, SLOT_SIZE,
                     button -> {
-                        if (index < results.size()) setAmmo(results.get(index).sample());
+                        int result = ammoRow * GRID_COLUMNS + index;
+                        if (result < results.size()) chooseAmmo(results.get(result).sample());
                     })));
             }
         }
-        addRenderableWidget(Button.builder(text("cancel"), button -> onClose())
-            .bounds(left + 199, top + 198, compact ? 54 : 83, 18).build());
         save = addRenderableWidget(Button.builder(text("save"), button -> save())
-            .bounds(left + (compact ? 256 : 287), top + 198, compact ? 54 : 83, 18).build());
+            .bounds(left + 119, top + 69, 49, 16).build());
         refreshAmmunition();
         selectChamber(selectedIndex);
     }
@@ -148,16 +153,49 @@ public final class AmmoChainScreen extends Screen {
         updateControls();
     }
 
-    private void addSlot() {
-        if (settings.entries().size() >= AmmoChainSettings.MAX_SLOTS) return;
-        settings = settings.addSlot();
-        selectChamber(settings.entries().size() - 1);
+    private void chooseAmmo(ItemStack ammo) {
+        if (hasShiftDown()) {
+            var current = settings.entries().get(selectedIndex);
+            settings = settings.withEntry(selectedIndex, new AmmoChainSettings.Entry(ammo, current.shots()));
+            updateControls();
+            return;
+        }
+        int index = settings.entries().size();
+        while (index > 0 && settings.entries().get(index - 1).isEmpty()) index--;
+        if (index >= AmmoChainSettings.MAX_SLOTS) return;
+        if (index == settings.entries().size()) settings = settings.addSlot();
+        settings = settings.withEntry(index, new AmmoChainSettings.Entry(ammo, 1));
+        selectChamber(index);
     }
 
-    private void setAmmo(ItemStack ammo) {
-        var current = settings.entries().get(selectedIndex);
-        settings = settings.withEntry(selectedIndex, new AmmoChainSettings.Entry(ammo, current.shots()));
-        updateControls();
+    private int hoveredChamber(double x, double y) {
+        for (int i = 0; i < chambers.size(); i++) {
+            if (chambers.get(i).isMouseOver(x, y)) return chamberPage * CHAMBERS_PER_PAGE + i;
+        }
+        return -1;
+    }
+
+    @Override
+    public boolean mouseClicked(double x, double y, int button) {
+        int chamber = hoveredChamber(x, y);
+        if (button == 1 && chamber >= 0 && !settings.entries().get(chamber).isEmpty()) {
+            var entries = new ArrayList<>(settings.entries());
+            entries.remove(chamber);
+            while (entries.size() < AmmoChainSettings.MIN_SLOTS) entries.add(AmmoChainSettings.Entry.EMPTY);
+            settings = new AmmoChainSettings(entries, settings.enabled());
+            selectChamber(chamber);
+            return true;
+        }
+        if (getFocused() instanceof EditBox field && !field.isMouseOver(x, y)) setFocused(null);
+        if (button == 0 && menu.getCarried().isEmpty()) {
+            for (var slot : menu.slots) {
+                if (isHovering(slot.x, slot.y, 16, 16, x, y) && AmmoChainManager.isAmmo(slot.getItem())) {
+                    chooseAmmo(slot.getItem());
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(x, y, button);
     }
 
     private int enteredCount() {
@@ -194,20 +232,15 @@ public final class AmmoChainScreen extends Screen {
             button.visible = localIndex < visible;
             if (!button.visible) continue;
             int index = start + localIndex;
-            double angle = -Math.PI / 2 + 2 * Math.PI * localIndex / visible;
-            button.setPosition(left + 96 + (int) Math.round(Math.cos(angle) * 58) - 13,
-                top + 100 + (int) Math.round(Math.sin(angle) * 58) - 13);
             button.entry = settings.entries().get(index);
             button.icon = button.entry.ammo();
-            button.index = index;
             button.selected = index == selectedIndex;
             button.setMessage(text("slot", index + 1));
             button.setTooltip(Tooltip.create(text("slot_details", index + 1,
-                button.icon.isEmpty() ? text("empty") : button.icon.getHoverName(), button.entry.shots())));
+                button.icon.isEmpty() ? text("empty") : button.icon.getHoverName(), button.entry.shots()).copy().append("\n").append(text("chamber_help"))));
         }
-        pages.setMessage(Component.literal((chamberPage + 1) + "/" + pageCount() + "  |  " + settings.entries().size()));
-        previous.active = next.active = pages.active = pageCount() > 1;
-        add.active = settings.entries().size() < AmmoChainSettings.MAX_SLOTS;
+        int pageCount = pageCount();
+        previous.visible = next.visible = pageCount > 1;
         enabled.setMessage(text(settings.enabled() ? "enabled" : "disabled"));
         enabled.setTooltip(Tooltip.create(text("enabled_help")));
         save.active = enteredCount() > 0 && enteredCount() <= AmmoChainSettings.MAX_SHOTS;
@@ -215,28 +248,20 @@ public final class AmmoChainScreen extends Screen {
     }
 
     private void refreshAmmunition() {
-        if (minecraft.player == null) return;
-        List<AmmoChoice> choices = new ArrayList<>();
-        var inventory = new ArrayList<>(minecraft.player.getInventory().items);
-        inventory.addAll(minecraft.player.getInventory().offhand);
-        for (var stack : inventory) {
-            if (!AmmoChainManager.isAmmo(stack)) continue;
-            int existing = -1;
-            for (int index = 0; index < choices.size(); index++) {
-                if (ItemStack.isSameItemSameComponents(choices.get(index).sample(), stack)) {
-                    existing = index;
-                    break;
-                }
-            }
-            if (existing >= 0) {
-                var choice = choices.get(existing);
-                choices.set(existing, new AmmoChoice(choice.sample(), choice.available() + stack.getCount(), choice.name(), choice.id()));
-            } else {
-                choices.add(new AmmoChoice(stack.copyWithCount(1), stack.getCount(), stack.getHoverName().getString().toLowerCase(Locale.ROOT),
-                    BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()));
-            }
-        }
-        ammunition = List.copyOf(choices);
+        if (minecraft.level == null) return;
+        var defaults = BuiltInRegistries.ITEM.stream()
+            .filter(item -> item != Items.TIPPED_ARROW)
+            .map(item -> item.getDefaultInstance());
+        var potionArrows = minecraft.level.registryAccess().lookupOrThrow(Registries.POTION).listElements()
+            .filter(potion -> potion.value().isEnabled(minecraft.level.enabledFeatures()))
+            .map(potion -> PotionContents.createItemStack(Items.TIPPED_ARROW, potion));
+        ammunition = java.util.stream.Stream.concat(defaults, potionArrows)
+            .filter(AmmoChainManager::isAmmo)
+            .filter(stack -> stack.isItemEnabled(minecraft.level.enabledFeatures()))
+            .map(stack -> new AmmoChoice(stack, stack.getHoverName().getString().toLowerCase(Locale.ROOT),
+                BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()))
+            .sorted(java.util.Comparator.comparing(AmmoChoice::name).thenComparing(AmmoChoice::id))
+            .toList();
         filterAmmunition();
     }
 
@@ -248,125 +273,116 @@ public final class AmmoChainScreen extends Screen {
 
     private void updateAmmoButtons() {
         var selected = settings.entries().get(selectedIndex).ammo();
+        ammoRow = Math.clamp(ammoRow, 0, maxAmmoRow());
         for (int index = 0; index < ammoButtons.size(); index++) {
             var button = ammoButtons.get(index);
-            button.choice = index < results.size() ? results.get(index) : null;
+            int result = ammoRow * GRID_COLUMNS + index;
+            button.choice = result < results.size() ? results.get(result) : null;
             button.active = button.choice != null;
             button.selected = button.choice != null && ItemStack.isSameItemSameComponents(button.choice.sample(), selected);
             button.setMessage(button.choice == null ? Component.empty() : button.choice.sample().getHoverName());
         }
     }
 
-    private boolean valid() {
-        if (minecraft.player == null || minecraft.level == null || slot < 0 || slot >= minecraft.player.getInventory().getContainerSize())
-            return false;
-        var stack = minecraft.player.getInventory().getItem(slot);
-        return stack.getItem() instanceof AmmoChain && (stack == source || ItemStack.matches(stack, source));
+    private int maxAmmoRow() {
+        return Math.max(0, (results.size() + GRID_COLUMNS - 1) / GRID_COLUMNS - GRID_ROWS);
     }
 
     private void save() {
-        if (valid() && save.active) PacketDistributor.sendToServer(new AmmoChainSettingsPacketC2S(slot, settings));
+        if (!save.active) return;
+        PacketDistributor.sendToServer(new AmmoChainSettingsPacketC2S(menu.containerId, settings));
         onClose();
     }
 
     @Override
-    public void tick() {
-        if (!valid()) {
-            onClose();
-            return;
+    public boolean keyPressed(int key, int scanCode, int modifiers) {
+        if (key == GLFW.GLFW_KEY_TAB) return true;
+        if (searchField.isFocused() && key != GLFW.GLFW_KEY_ESCAPE
+            && minecraft.options.keyInventory.isActiveAndMatches(InputConstants.getKey(key, scanCode))) {
+            searchField.keyPressed(key, scanCode, modifiers);
+            return true;
         }
-        if (++inventoryTicks % 10 == 0) refreshAmmunition();
-    }
-
-    @Override
-    public boolean isPauseScreen() {
-        return false;
+        return super.keyPressed(key, scanCode, modifiers);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
-        if (mouseX >= left + 8 && mouseX < left + 186 && mouseY >= top + 24 && mouseY < top + 194 && vertical != 0) {
-            changeChamberPage(vertical > 0 ? -1 : 1);
+        if (vertical == 0) return super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
+        int delta = vertical > 0 ? -1 : 1;
+        int chamber = hoveredChamber(mouseX, mouseY);
+        if (chamber >= 0 && !settings.entries().get(chamber).isEmpty()) {
+            selectChamber(chamber);
+            adjustCount(-delta);
             return true;
+        }
+        if (mouseX >= left + 7 && mouseX < left + 115) {
+            if (mouseY >= top + 16 && mouseY < top + 34 && pageCount() > 1) {
+                changeChamberPage(delta);
+                return true;
+            }
+            if (mouseY >= top + 58 && mouseY < top + 112) {
+                ammoRow = Math.clamp(ammoRow + delta, 0, maxAmmoRow());
+                updateAmmoButtons();
+                return true;
+            }
         }
         return super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
-        graphics.fill(left, top, left + panelWidth, top + PANEL_HEIGHT, 0xEF19242F);
-        graphics.renderOutline(left, top, panelWidth, PANEL_HEIGHT, 0xFF617B87);
-        graphics.fill(left + 189, top + 23, left + 190, top + 213, 0xFF4A6472);
-        graphics.drawCenteredString(font, title, left + panelWidth / 2, top + 8, 0xFFFFFF);
-        circle(graphics, left + 96, top + 100, 75, 0xFF52606A);
-        circle(graphics, left + 96, top + 100, 72, 0xFF26343F);
-        circle(graphics, left + 96, top + 100, 21, 0xFF6A7982);
-        circle(graphics, left + 96, top + 100, 17, 0xFF1C2630);
-        graphics.drawCenteredString(font, "↻", left + 96, top + 95, 0xFFAACBDA);
-        graphics.drawString(font, text("slot", selectedIndex + 1), left + 199, top + 28, 0xA7E6FF);
-        graphics.drawString(font, text("shots"), left + 199, top + 51, 0xFFFFFF);
-        if (!compact) {
-            var selected = settings.entries().get(selectedIndex).ammo();
-            String name = selected.isEmpty() ? text("empty").getString() : selected.getHoverName().getString();
-            graphics.drawString(font, font.plainSubstrByWidth(name, 171), left + 199, top + 73, 0xD5E2E8);
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        int inventoryTop = 114;
+        graphics.blit(TEXTURE, left, top, 0, 0, PANEL_WIDTH, inventoryTop);
+        graphics.blit(TEXTURE, left, top + inventoryTop, PANEL_WIDTH, AmmoChainMenu.INVENTORY_GAP,
+            0, 114, PANEL_WIDTH, 1, 256, 256);
+        graphics.blit(TEXTURE, left, top + inventoryTop + AmmoChainMenu.INVENTORY_GAP, 0, inventoryTop,
+            PANEL_WIDTH, PANEL_HEIGHT - inventoryTop);
+        graphics.drawString(font, title, left + 8, top + 5, 0x404040, false);
+        if (pageCount() > 1) {
+            String page = Integer.toString(chamberPage + 1);
+            graphics.drawString(font, page, left + 144 - font.width(page) / 2, top + 22, 0x404040, false);
         }
-        graphics.fill(left + 199, top + (compact ? 89 : 109), left + panelWidth - 10,
-            top + (compact ? 189 : 185), 0x90303D48);
-        for (var widget : renderables) widget.render(graphics, mouseX, mouseY, partialTick);
-        if (results.isEmpty())
-            graphics.drawCenteredString(font, text("no_ammo"), left + (compact ? 254 : 284), top + 142, 0xA8BAC5);
-        for (var button : ammoButtons) {
-            if (button.choice != null && button.isMouseOver(mouseX, mouseY)) {
-                graphics.renderTooltip(font, button.choice.sample(), mouseX, mouseY);
-                break;
-            }
-        }
+        Component shots = text("shots");
+        graphics.drawString(font, shots, left + 143 - font.width(shots) / 2, top + 39, 0x404040, false);
     }
 
-    private static void circle(GuiGraphics graphics, int centerX, int centerY, int radius, int color) {
-        for (int y = -radius; y <= radius; y++) {
-            int halfWidth = (int) Math.sqrt(radius * radius - y * y);
-            graphics.fill(centerX - halfWidth, centerY + y, centerX + halfWidth + 1, centerY + y + 1, color);
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        graphics.drawString(font, playerInventoryTitle, 8, inventoryLabelY, 0x404040, false);
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        if (results.isEmpty()) {
+            graphics.drawCenteredString(font, text("no_ammo"), left + 61, top + 80, 0xFFFFFF);
+        }
+        renderTooltip(graphics, mouseX, mouseY);
+        for (var button : ammoButtons) {
+            if (button.choice != null && button.isMouseOver(mouseX, mouseY)) {
+                graphics.renderTooltip(font, List.of(button.choice.sample().getHoverName(), text("choose_help")), java.util.Optional.empty(), mouseX, mouseY);
+                break;
+            }
         }
     }
 
     private final class ChamberButton extends Button {
         private AmmoChainSettings.Entry entry;
         private ItemStack icon = ItemStack.EMPTY;
-        private int index;
         private boolean selected;
 
-        private ChamberButton(OnPress onPress) {
-            super(0, 0, 26, 26, Component.empty(), onPress, DEFAULT_NARRATION);
-        }
-
-        @Override
-        public boolean isMouseOver(double mouseX, double mouseY) {
-            double dx = mouseX - getX() - 13;
-            double dy = mouseY - getY() - 13;
-            return visible && dx * dx + dy * dy <= 14 * 14;
-        }
-
-        @Override
-        protected boolean clicked(double mouseX, double mouseY) {
-            return active && isMouseOver(mouseX, mouseY);
+        private ChamberButton(int x, int y, OnPress onPress) {
+            super(x, y, SLOT_SIZE, SLOT_SIZE, Component.empty(), onPress, DEFAULT_NARRATION);
         }
 
         @Override
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            isHovered = isMouseOver(mouseX, mouseY);
             int x = getX(), y = getY();
-            circle(graphics, x + 13, y + 13, 14, selected ? 0xFF7ED7F2 : isHoveredOrFocused() ? 0xFFB4C6CF : 0xFF607580);
-            circle(graphics, x + 13, y + 13, 12, selected ? 0xFF30556A : 0xFF131E28);
-            if (!icon.isEmpty()) graphics.renderItem(icon, x + 5, y + 3);
-            graphics.pose().pushPose();
-            graphics.pose().translate(x, y, 200);
-            graphics.pose().scale(0.65F, 0.65F, 1);
-            graphics.drawString(font, Integer.toString(index + 1), 0, 0, 0xFFFFFF, true);
-            String shots = Integer.toString(entry.shots());
-            graphics.drawString(font, shots, Math.max(0, 38 - font.width(shots)), 28, 0xFFCCE8F2, true);
-            graphics.pose().popPose();
+            if (selected || isHoveredOrFocused()) {
+                graphics.renderOutline(x, y, SLOT_SIZE, SLOT_SIZE, selected ? 0xFFFFFFFF : 0xFFDDDDDD);
+            }
+            if (!icon.isEmpty()) graphics.renderItem(icon, x + 1, y + 1);
+            graphics.renderItemDecorations(font, icon, x + 1, y + 1, Integer.toString(entry.shots()));
         }
     }
 
@@ -383,12 +399,10 @@ public final class AmmoChainScreen extends Screen {
             int x = getX(), y = getY();
             int size = getWidth();
             int iconOffset = (size - 16) / 2;
-            graphics.fill(x, y, x + size, y + size, selected ? 0xFF406878 : active && isHoveredOrFocused() ? 0xFF536777 : 0x70303E49);
             if (selected || active && isHoveredOrFocused())
                 graphics.renderOutline(x, y, size, size, selected ? 0xFF7ED7F2 : 0xFFB4C6CF);
             if (choice != null) {
                 graphics.renderItem(choice.sample(), x + iconOffset, y + iconOffset);
-                graphics.renderItemDecorations(font, choice.sample(), x + iconOffset, y + iconOffset, Integer.toString(choice.available()));
             }
         }
     }

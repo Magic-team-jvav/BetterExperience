@@ -113,9 +113,10 @@ public final class SpawnMobScreen extends Screen {
     }
 
     private void filter() {
-        String needle = query.toLowerCase(Locale.ROOT);
+        String needle = query.strip().toLowerCase(Locale.ROOT);
+        String pinyin = SearchText.compact(needle);
         results = snapshot == null ? List.of() : snapshot.entries().stream()
-            .filter(entry -> entry.spawn().id().toString().contains(needle) || name(entry.spawn().id()).getString().toLowerCase(Locale.ROOT).contains(needle))
+            .filter(entry -> entry.spawn().id().toString().contains(needle) || SearchText.of(name(entry.spawn().id())).matches(needle, pinyin))
             .sorted(Comparator.comparing(entry -> name(entry.spawn().id()).getString())).toList();
         page = Math.min(page, pages() - 1);
         rebuildCards();

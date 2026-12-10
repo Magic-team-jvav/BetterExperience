@@ -1,26 +1,43 @@
-# 更好的体验 1.3.0
+# 更好的体验 1.3.1
 
-适用于 Minecraft 1.21.1（NeoForge）。
+适用于 Minecraft 1.21.1（NeoForge）。联机时客户端与服务端需一起更新。
 
-## 新功能
+## 容器界面
 
-- **随身微光转换**。安装汇流来世后，右键消耗一艘瓶中微光船，即可在 O
-  键菜单中打开微光转换。放入物品后可查看合并后的产物，选择「单次转换」或「全部转换」。不足一份配方的材料会留在输入槽。
-- **随身增益站**。把利器站、弹药箱或施法桌放进背包，即可获得对应的增益。移出后，由随身增益站提供的效果会自然结束。整合包可通过数据包添加其他增益物品。
-- **首领战利品兑换与宝藏袋商店**。安装汇流来世后，可以用宝藏袋兑换候选战利品，或用钱币购买当前世界已击败首领的宝藏袋。随着世界推进，早期宝藏袋会逐步降价。
-- **独立制箭台**。未安装汇流来世时，可在原版制箭台用 1 根羽毛、5 根木棍和 1 个燧石制作 20 支箭。
+- 自动钓鱼机的渔获筛选在侧栏展开。可按类别保留或丢弃，也可用物品 ID、标签和正则添加排除规则。安装 JEI
+  时，可以把物品拖到排除栏。应用后侧栏保持展开。
+- 弹药链改为容器界面，从已注册的弹药中选择，涵盖各类药水箭和汇流弹药。点击追加，Shift 点击替换选中槽位，滚轮调整发数，右键移除。
+- 药水袋的「一键收纳」会将背包中的可收纳药水放入袋内。微光转换的操作按钮位于输入槽旁，产物可从产物栏取走。
+- 设置、刷怪、堆叠上限、法杖、弹药和渔获等搜索支持拼音与首字母。
 
-## 设置与玩法调整
+## 合成与兼容
 
-- **设置入口**。按 O 打开设置，支持按名称或拼音搜索。自然刷怪的开关、速率、数量上限和生物筛选集中在同一页。苦力怕、末影人、凋灵和恶魂的方块破坏保护仍可分别开启。
-- **自定义堆叠上限**。按模组浏览，或搜索物品名称和 ID。可单独修改某种物品，也可以批量统一调整。支持原版可堆叠物品及受支持的药水，默认关闭。
-- **防急眼模式**。根据近期死亡次数，复活时获得 10、20 或 30 秒保护。计数每 30 秒减 1，累计到第三次时，有权限的玩家可以确认是否为世界开启死亡不掉落。
-- **药水袋和弹药链**。更新了物品材质。药水袋会按种类合并并自动扩容，支持切换自动收集，也能逐种开关常驻增益。常驻数量默认是同种药水
-  10 瓶。
-- **自动贩卖机**。机器绑定放置者，只有本人可以打开，漏斗仍可投货。货物按物品基础售价结算，收益优先放进主人的额外物品栏钱币槽，余款再存入猪猪存钱罐。主人离线或存储不足时，未售出的货物会保留。
-- **JEI 附近补料**。在工作台使用 JEI 配方转移时，背包缺少的材料可从附近可交互的箱子和木桶补足。
+- JEI 的「＋」支持从附近可交互的箱子和木桶补料。左键填一份，Shift＋左键尽可能填满完整份数。支持原版工作台及汇流的重型工作台、困难模式砧、织布机、锯木机和固化机。
+- 自动贩卖机的收入会和钱币栏、猪猪存钱罐内已有的钱币合并并自动进位。
+- 兼容汇流新版弹药选择接口，更新 NeoForge、JEI、Mezz Config 等开发依赖。
 
-## 移除与修正
+# Better Experience 1.3.1
 
-- 移除死亡保留增益、额外钱币掉落倍率、安全睡觉、摔落免疫，以及额外作物和树苗掉落等旧选项。
-- 清理旧药水袋组件、重复的法杖配方、机器物品模型和汇流地狱火粒子。法杖配方会根据是否安装汇流来世加载对应版本。
+For Minecraft 1.21.1 on NeoForge. Update both the client and server for multiplayer.
+
+## Container screens
+
+- The Automatic Fishing Machine now has a side panel for catch filtering. Keep or discard catches by category, or
+  exclude matches by item ID, item tag, or regular expression. With JEI installed, drag items into the exclusion grid.
+  The panel stays open when you apply changes.
+- The Ammo Chain now uses a container screen and lists registered ammo, including tipped arrows and Confluence ammo.
+  Click to append, Shift-click to replace the selected slot, scroll to change the shot count, and right-click to remove
+  an entry.
+- The Potion Bag can store eligible potions from the player inventory in one click. The Shimmer conversion buttons sit
+  beside the input slot. Take the results directly from the output grid.
+- Settings, mob filters, stack limits, staff palettes, ammo, and catch filters support pinyin and initials in search.
+
+## Crafting and compatibility
+
+- The JEI transfer button can pull ingredients from nearby accessible chests and barrels. Click to fill one recipe set,
+  or Shift-click to fill as many complete sets as possible. Works with the vanilla crafting table and Confluence's Heavy
+  Work Bench, Hardmode Anvil, Loom, Sawmill, and Solidifier.
+- Auto Sell Machine proceeds merge with existing coins in the coin slots and Piggy Bank, converting denominations
+  automatically.
+- Updated integration for Confluence's projectile selection API and updated development dependencies including NeoForge,
+  JEI, and Mezz Config.

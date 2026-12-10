@@ -12,9 +12,15 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(value = LivingEntityEvents.class, remap = false)
 public class LivingProjectileSelectionMixin {
-    @WrapOperation(method = "livingGetProjectile", at = @At(value = "INVOKE", target = "Lorg/confluence/mod/common/attachment/ExtraInventory;getProjectile(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/item/ItemStack;"))
-    private static ItemStack betterExperience$selectProjectile(ItemStack fallback, ItemStack weapon, LivingEntity shooter,
-                                                               Operation<ItemStack> original) {
+    @WrapOperation(
+        method = {
+            "livingGetProjectile(Lnet/neoforged/neoforge/event/entity/living/LivingGetProjectileEvent;)V",
+            "getProjectile(Lnet/neoforged/neoforge/event/entity/living/LivingGetProjectileEvent;)V"
+        },
+        at = @At(value = "INVOKE",
+            target = "Lorg/confluence/mod/common/attachment/ExtraInventory;getProjectile(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/item/ItemStack;")
+    )
+    private static ItemStack betterExperience$selectProjectile(ItemStack fallback, ItemStack weapon, LivingEntity shooter, Operation<ItemStack> original) {
         ItemStack projectile = original.call(fallback, weapon, shooter);
         return shooter instanceof Player player ? AmmoChainManager.projectile(player, weapon, projectile) : projectile;
     }

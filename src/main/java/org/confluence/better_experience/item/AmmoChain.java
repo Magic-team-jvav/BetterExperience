@@ -5,16 +5,16 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.confluence.better_experience.data.component.AmmoChainSettings;
 import org.confluence.better_experience.init.ModDataComponentTypes;
-import org.confluence.better_experience.networks.s2c.AmmoChainOpenPacket;
+import org.confluence.better_experience.menu.AmmoChainMenu;
 
 import java.util.List;
 
@@ -28,8 +28,8 @@ public final class AmmoChain extends Item {
         var stack = player.getItemInHand(hand);
         if (player instanceof ServerPlayer serverPlayer && !player.isSpectator()) {
             int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().selected : 40;
-            PacketDistributor.sendToPlayer(serverPlayer, new AmmoChainOpenPacket(slot,
-                stack.getOrDefault(ModDataComponentTypes.AMMO_CHAIN_SETTINGS.get(), AmmoChainSettings.defaults())));
+            serverPlayer.openMenu(new SimpleMenuProvider((id, inventory, opener) -> new AmmoChainMenu(id, inventory, slot),
+                stack.getHoverName()), buffer -> buffer.writeVarInt(slot));
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }

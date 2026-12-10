@@ -22,7 +22,7 @@ public final class ShimmerMenu extends AbstractContainerMenu {
     public static final int PREVIEW_ONE = 3;
 
     private final SimpleContainer input = new ConversionContainer(1);
-    public static final int OUTPUTS = 36;
+    public static final int OUTPUTS = 54;
     private final SimpleContainer output = new ConversionContainer(OUTPUTS);
     private final DataSlot preview = DataSlot.standalone();
     private final Player owner;
@@ -34,9 +34,9 @@ public final class ShimmerMenu extends AbstractContainerMenu {
         super(ModMenus.SHIMMER.get(), id);
         owner = inventory.player;
         addDataSlot(preview);
-        addSlot(new Slot(input, 0, 8, 22));
+        addSlot(new Slot(input, 0, 98, 132));
         for (int i = 0; i < OUTPUTS; i++) {
-            addSlot(new Slot(output, i, 8 + i % 9 * 18, 62 + i / 9 * 18) {
+            addSlot(new Slot(output, i, 8 + i % 9 * 18, 18 + i / 9 * 18) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return false;
@@ -56,10 +56,10 @@ public final class ShimmerMenu extends AbstractContainerMenu {
         }
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
-                addSlot(new Slot(inventory, 9 + column + row * 9, 8 + column * 18, 152 + row * 18));
+                addSlot(new Slot(inventory, 9 + column + row * 9, 8 + column * 18, 156 + row * 18));
             }
         }
-        for (int column = 0; column < 9; column++) addSlot(new Slot(inventory, column, 8 + column * 18, 210));
+        for (int column = 0; column < 9; column++) addSlot(new Slot(inventory, column, 8 + column * 18, 214));
     }
 
     @Override
@@ -69,8 +69,8 @@ public final class ShimmerMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int button) {
-        if (player.level().isClientSide || !stillValid(player) || !isPreview() || recipe == null
-            || !ItemStack.matches(inspected, input.getItem(0))) return false;
+        if (player.level().isClientSide || !stillValid(player)) return false;
+        if (!isPreview() || recipe == null || !ItemStack.matches(inspected, input.getItem(0))) return false;
         if (button == PREVIEW_ALL || button == PREVIEW_ONE) {
             showPreview(button == PREVIEW_ONE);
             broadcastChanges();

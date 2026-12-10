@@ -1,6 +1,5 @@
 package org.confluence.better_experience.client.gui;
 
-import com.ibm.icu.text.Transliterator;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -19,14 +18,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Pattern;
 
 public final class SettingsHomeScreen extends Screen {
     private static final int ROWS = 3;
-    private static final Pattern HAN = Pattern.compile("\\p{IsHan}");
-    private static final Pattern PINYIN_WORD = Pattern.compile("[a-z0-9]+");
-    private static final ThreadLocal<Transliterator> PINYIN = ThreadLocal.withInitial(
-        () -> Transliterator.getInstance("Han-Latin; Latin-ASCII"));
     private final ModContainer container;
     private final @Nullable Screen parent;
     private final List<Button> rows = new ArrayList<>();
@@ -149,7 +143,7 @@ public final class SettingsHomeScreen extends Screen {
 
     private void updateResults() {
         String needle = query.strip().toLowerCase(Locale.ROOT);
-        String pinyin = needle.replaceAll("[\\s'-]+", "");
+        String pinyin = SearchText.compact(needle);
         matches = needle.isEmpty() ? List.of() : entries.stream().filter(entry -> entry.matches(needle, pinyin)).toList();
         page = Math.clamp(page, 0, pages() - 1);
         refreshRows();
@@ -207,34 +201,8 @@ public final class SettingsHomeScreen extends Screen {
             this(Component.literal(title), help, enabled, open);
         }
 
-        boolean matches(String query, String pinyin) {
-            return titleSearch.matches(query, pinyin) || helpSearch.matches(query, pinyin);
-        }
-    }
-
-    record SearchText(String original, String pinyin, String initials) {
-        static SearchText of(Component component) {
-            return of(component.getString());
-        }
-
-        static SearchText of(String name) {
-            String original = name.toLowerCase(Locale.ROOT);
-            if (!HAN.matcher(original).find()) return new SearchText(original, "", "");
-
-            // 初始化页面时构建拼音索引，输入时只查找字符串。
-            var words = PINYIN_WORD.matcher(PINYIN.get().transliterate(original).toLowerCase(Locale.ROOT));
-            StringBuilder pinyin = new StringBuilder();
-            StringBuilder initials = new StringBuilder();
-            while (words.find()) {
-                pinyin.append(words.group());
-                initials.append(words.group().charAt(0));
-            }
-            return new SearchText(original, pinyin.toString(), initials.toString());
-        }
-
         boolean matches(String query, String compactPinyin) {
-            return original.contains(query) || !compactPinyin.isEmpty()
-                && (pinyin.contains(compactPinyin) || initials.contains(compactPinyin));
+            return titleSearch.matches(query, compactPinyin) || helpSearch.matches(query, compactPinyin);
         }
     }
 }
