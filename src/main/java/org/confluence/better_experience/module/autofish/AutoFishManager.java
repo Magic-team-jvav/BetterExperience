@@ -6,7 +6,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -77,8 +76,8 @@ public class AutoFishManager {
             hook.setPos(target);
             hook.nibble = 10;
             player.fishing = hook;
-            FishingSession session = new FishingSession(player, pole, InteractionHand.MAIN_HAND);
-            ((MachineFishingSession) (Object) session).betterExperience$setMachineBait(bait.copyWithCount(1));
+            FishingHook machineHook = hook;
+            FishingSession session = new FishingSession(pole, bait.copyWithCount(1), owner -> owner.fishing == machineHook && simulation.betterExperience$isSimulation());
             org.confluence.mod.mixed.IFishingHook.of(hook).confluence$setFishingSession(session);
             hook.retrieve(pole);
             return simulation.betterExperience$getItems().stream().map(ItemStack::copy).toList();

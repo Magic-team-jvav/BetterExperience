@@ -20,27 +20,6 @@ public final class ModUtils {
         return transfer;
     }
 
-    public static boolean tryAddItemStackToItemStacks(ItemStack item, List<ItemStack> items) {
-        for (ItemStack current : items) {
-            if (item.isEmpty()) return true;
-            mergeItemStacks(item, current);
-        }
-        return item.isEmpty();
-    }
-
-    public static boolean tryPlaceBackItemStackToItemStacks(ItemStack item, List<ItemStack> items) {
-        if (tryAddItemStackToItemStacks(item, items)) return true;
-        for (int index = 0; index < items.size(); index++) {
-            if (items.get(index).isEmpty()) {
-                int transfer = Math.min(item.getCount(), item.getMaxStackSize());
-                items.set(index, item.copyWithCount(transfer));
-                item.shrink(transfer);
-                if (item.isEmpty()) return true;
-            }
-        }
-        return false;
-    }
-
     public static void unionItemStacks(List<ItemStack> items) {
         for (int index = 0; index < items.size(); index++) {
             ItemStack current = items.get(index);

@@ -12,13 +12,12 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.confluence.better_experience.Better_experience;
 import org.confluence.better_experience.config.CommonConfig;
 import org.confluence.better_experience.init.ModAttachments;
-import org.confluence.better_experience.module.autopotion.PlayerInventoryManager;
 import org.jetbrains.annotations.NotNull;
 
-public record ClientBoundConfigPacket(int message) implements CustomPacketPayload {
+public record ClientBoundConfigPacket(boolean nearbyTransfer) implements CustomPacketPayload {
 
-    public static final StreamCodec<ByteBuf, ClientBoundConfigPacket> STREAM_CODEC = ByteBufCodecs.INT.map(
-        ClientBoundConfigPacket::new, ClientBoundConfigPacket::message
+    public static final StreamCodec<ByteBuf, ClientBoundConfigPacket> STREAM_CODEC = ByteBufCodecs.BOOL.map(
+        ClientBoundConfigPacket::new, ClientBoundConfigPacket::nearbyTransfer
     ).cast();
 
     public static final Type<ClientBoundConfigPacket> TYPE =
@@ -32,25 +31,15 @@ public record ClientBoundConfigPacket(int message) implements CustomPacketPayloa
     public static void handle(ClientBoundConfigPacket packet, final IPayloadContext context) {
         context.enqueueWork(() -> {
             var player = Minecraft.getInstance().player;
-            if (player == null) return;
-            if (packet.message == 0) {
-                PlayerInventoryManager.getInstance().serverOpenAutoPotion = false;
-            } else if (packet.message == 1) {
-                PlayerInventoryManager.getInstance().serverOpenAutoPotion = true;
-            } else if (packet.message == 4 || packet.message == 5) {
-                player.getData(ModAttachments.TEMP_DATA).setNearbyRecipeTransfer(packet.message == 5);
-            }
-
+            if (player != null) player.getData(ModAttachments.TEMP_DATA).setNearbyRecipeTransfer(packet.nearbyTransfer);
         });
     }
 
     public static void sync(ServerPlayer player) {
-        PacketDistributor.sendToPlayer(player, new ClientBoundConfigPacket(CommonConfig.AUTO_POTION_OPEN.get() ? 1 : 0));
-        PacketDistributor.sendToPlayer(player, new ClientBoundConfigPacket(CommonConfig.QUICK_JEI_FETCH.get() ? 5 : 4));
+        PacketDistributor.sendToPlayer(player, new ClientBoundConfigPacket(CommonConfig.QUICK_JEI_FETCH.get()));
     }
 
     public static void syncAll() {
-        PacketDistributor.sendToAllPlayers(new ClientBoundConfigPacket(CommonConfig.AUTO_POTION_OPEN.get() ? 1 : 0));
-        PacketDistributor.sendToAllPlayers(new ClientBoundConfigPacket(CommonConfig.QUICK_JEI_FETCH.get() ? 5 : 4));
+        PacketDistributor.sendToAllPlayers(new ClientBoundConfigPacket(CommonConfig.QUICK_JEI_FETCH.get()));
     }
 }

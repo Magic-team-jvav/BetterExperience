@@ -1,33 +1,26 @@
 package org.confluence.better_experience.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.confluence.better_experience.mixed.IFishingHook;
-import org.confluence.better_experience.mixed.SelfGetter;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
 
 @Mixin(FishingHook.class)
-public abstract class FishingHookMixin implements IFishingHook, SelfGetter<FishingHook> {
-
-    @Shadow
-    public int nibble;
-
+public abstract class FishingHookMixin implements IFishingHook {
 
     // 是否是钓鱼机
     @Unique
@@ -75,22 +68,20 @@ public abstract class FishingHookMixin implements IFishingHook, SelfGetter<Fishi
     @Inject(method = "retrieve", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;addFreshEntity(Lnet/minecraft/world/entity/Entity;)Z", ordinal = 0))
     private void onRetrieveMixin(ItemStack stack, CallbackInfoReturnable<Integer> cir, @Local ItemEntity itementity) {
         if (betterExperience$isSimulation) {
-            double d0 = betterExperience$pos.x - te$getSelf().getX();
-            double d1 = betterExperience$pos.y - te$getSelf().getY();
-            double d2 = betterExperience$pos.z - te$getSelf().getZ();
-            double d3 = 0.1;
+            var hook = (FishingHook) (Object) this;
+            double d0 = betterExperience$pos.x - hook.getX();
+            double d1 = betterExperience$pos.y - hook.getY();
+            double d2 = betterExperience$pos.z - hook.getZ();
 
             itementity.setDeltaMovement(d0 * 0.1, d1 * 0.1 + Math.sqrt(Math.sqrt(d0 * d0 + d1 * d1 + d2 * d2)) * 0.08, d2 * 0.1);
         }
     }
 
 
-    @Redirect(method = "retrieve", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;addFreshEntity(Lnet/minecraft/world/entity/Entity;)Z", ordinal = 1))
-    private boolean onRetrieve(Level instance, Entity entity, @Local Player player) {
-        if (!betterExperience$isSimulation) {
-            instance.addFreshEntity(new ExperienceOrb(player.level(), player.getX(), player.getY() + 0.5, player.getZ() + 0.5, te$getSelf().getRandom().nextInt(6) + 1));
-        }
-        return true;
+    // 仅模拟钓鱼时跳过经验球，普通钓鱼保留原版生成的实体。
+    @WrapOperation(method = "retrieve", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;addFreshEntity(Lnet/minecraft/world/entity/Entity;)Z", ordinal = 1))
+    private boolean onRetrieve(Level level, Entity entity, Operation<Boolean> original) {
+        return betterExperience$isSimulation || original.call(level, entity);
     }
 
     // 模拟钓鱼可通过

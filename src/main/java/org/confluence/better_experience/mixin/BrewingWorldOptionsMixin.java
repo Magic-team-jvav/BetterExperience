@@ -16,8 +16,7 @@ public abstract class BrewingWorldOptionsMixin {
     private int brewTime;
 
     @WrapMethod(method = "serverTick")
-    private static void betterExperience$finishBrew(Level level, BlockPos pos, BlockState state,
-                                                    BrewingStandBlockEntity stand, Operation<Void> original) {
+    private static void betterExperience$finishBrew(Level level, BlockPos pos, BlockState state, BrewingStandBlockEntity stand, Operation<Void> original) {
         // 酿造完成前先校验材料并扣除燃料。
         original.call(level, pos, state, stand);
         var access = (BrewingWorldOptionsMixin) (Object) stand;

@@ -26,9 +26,6 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import org.confluence.better_experience.Better_experience;
 import org.confluence.better_experience.client.gui.BlockStatePreview;
-import org.confluence.better_experience.mixin.accessor.PreviewRenderStateAccess;
-import org.confluence.better_experience.mixin.accessor.PreviewRenderTypeAccess;
-import org.confluence.better_experience.mixin.accessor.PreviewTextureAccess;
 import org.confluence.better_experience.module.voidstaff.VoidCargo;
 import org.confluence.better_experience.module.voidstaff.VoidPlacementRules;
 
@@ -222,10 +219,8 @@ public final class VoidStaffRenderer {
 
     private static RenderType translucent(RenderType type) {
         if (type.format() == DefaultVertexFormat.BLOCK) return RenderType.translucent();
-        if (type.format() == DefaultVertexFormat.NEW_ENTITY && type instanceof PreviewRenderTypeAccess access) {
-            var state = (PreviewRenderStateAccess) (Object) access.betterExperience$state();
-            var texture = (PreviewTextureAccess) state.betterExperience$textureState();
-            var resource = texture.betterExperience$texture();
+        if (type.format() == DefaultVertexFormat.NEW_ENTITY && type instanceof RenderType.CompositeRenderType composite) {
+            var resource = composite.state.textureState.cutoutTexture();
             if (resource.isPresent()) return RenderType.entityTranslucent(resource.get());
         }
         return type;

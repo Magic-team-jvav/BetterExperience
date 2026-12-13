@@ -9,7 +9,7 @@ import org.confluence.better_experience.networks.s2c.*;
 public final class NetworkHandler {
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("40");
+        PayloadRegistrar registrar = event.registrar("41");
         registrar.playToServer(FishingFilterApplyPacket.TYPE, FishingFilterApplyPacket.STREAM_CODEC, FishingFilterApplyPacket::handle);
         registrar.playToClient(FishingFilterSnapshotPacket.TYPE, FishingFilterSnapshotPacket.STREAM_CODEC, FishingFilterSnapshotPacket::handle);
         registrar.playToServer(AntiRageSettingsPacket.TYPE, AntiRageSettingsPacket.STREAM_CODEC, AntiRageSettingsPacket::handle);
@@ -35,7 +35,6 @@ public final class NetworkHandler {
         registrar.playToServer(SearchJeiIngredientsPacketC2S.TYPE, SearchJeiIngredientsPacketC2S.STREAM_CODEC, SearchJeiIngredientsPacketC2S::handle);
         registrar.playToClient(NearbyRecipeTransferResultPacket.TYPE, NearbyRecipeTransferResultPacket.STREAM_CODEC, NearbyRecipeTransferResultPacket::handle);
 
-        registrar.playToClient(EnderChestItemsS2C.TYPE, EnderChestItemsS2C.STREAM_CODEC, EnderChestItemsS2C::handle);
         registrar.playToClient(ClientBoundConfigPacket.TYPE, ClientBoundConfigPacket.STREAM_CODEC, ClientBoundConfigPacket::handle);
         registrar.playToClient(SyncDataS2C.TYPE, SyncDataS2C.STREAM_CODEC, SyncDataS2C::handle);
     }

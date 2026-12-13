@@ -5,7 +5,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.UseAnim;
@@ -13,9 +12,7 @@ import org.confluence.better_experience.config.CommonConfig;
 import org.confluence.better_experience.init.ModDataMaps;
 import org.confluence.better_experience.intergration.OptionalMod;
 import org.confluence.better_experience.module.autopotion.ForbiddenConfig;
-import org.confluence.mod.common.block.functional.EffectiveCandleBlock;
 import org.confluence.mod.common.init.ModEffects;
-import org.confluence.mod.common.init.block.FunctionalBlocks;
 import org.confluence.mod.common.item.potion.AbstractPotionItem;
 import org.confluence.mod.common.item.potion.EffectPotionItem;
 import oshi.util.tuples.Pair;
@@ -48,12 +45,9 @@ public final class PotionEffectRules {
             || OptionalMod.CONFLUENCE.isLoaded() && (effect == ModEffects.WATER_CANDLE || effect == ModEffects.PEACE_CANDLE);
     }
 
-    public static List<Pair<Holder<MobEffect>, Integer>> effects(ItemStack stack, boolean ignoreCount) {
+    public static List<Pair<Holder<MobEffect>, Integer>> effects(ItemStack stack) {
         var effects = extractEffects(stack, false);
-        if (!ignoreCount) {
-            int fallback = isBuffBlock(stack) ? 1 : CommonConfig.AUTO_POTION_STACK_SIZE.get();
-            effects.removeIf(effect -> !meetsPermanentThreshold(effect.getA(), stack.getCount(), fallback));
-        }
+        effects.removeIf(effect -> !meetsPermanentThreshold(effect.getA(), stack.getCount(), CommonConfig.AUTO_POTION_STACK_SIZE.get()));
         return effects;
     }
 
@@ -67,26 +61,9 @@ public final class PotionEffectRules {
         return threshold > 0 && count >= threshold;
     }
 
-    private static boolean isBuffBlock(ItemStack stack) {
-        return OptionalMod.CONFLUENCE.isLoaded() && (stack.getItem() instanceof EffectiveCandleBlock.BItem
-            || stack.getItem() instanceof BlockItem block && block.getBlock() == FunctionalBlocks.LIFE_CAMPFIRE.get());
-    }
-
     private static List<Pair<Holder<MobEffect>, Integer>> extractEffects(ItemStack stack, boolean includeHarmful) {
         var effects = new ArrayList<Pair<Holder<MobEffect>, Integer>>();
         if (stack.isEmpty() || ForbiddenConfig.getInstance().isItemForbidden(stack.getItem())) return effects;
-        if (OptionalMod.CONFLUENCE.isLoaded()) {
-            if (stack.getItem() instanceof EffectiveCandleBlock.BItem candle) {
-                for (var data : candle.effectData)
-                    if (allowed(data.create(), includeHarmful))
-                        effects.add(new Pair<>(data.effect(), data.amplifier()));
-                return effects;
-            }
-            if (stack.getItem() instanceof BlockItem block && block.getBlock() == FunctionalBlocks.LIFE_CAMPFIRE.get()) {
-                effects.add(new Pair<>(ModEffects.COZY_FIRE, 0));
-                return effects;
-            }
-        }
         if (OptionalMod.CONFLUENCE.isLoaded() && stack.getItem() instanceof EffectPotionItem potion) {
             if (allowed(potion.data.create(), includeHarmful))
                 effects.add(new Pair<>(potion.data.effect(), potion.data.amplifier()));

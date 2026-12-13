@@ -15,6 +15,8 @@ import org.confluence.better_experience.init.ModAttachments;
 import org.confluence.better_experience.intergration.OptionalMod;
 import org.confluence.better_experience.item.PotionBag;
 import org.confluence.better_experience.menu.PotionBagMenu;
+import org.confluence.better_experience.module.worldoptions.PortableBuffStations;
+import org.confluence.better_experience.module.worldoptions.WorldOptions;
 import org.confluence.better_experience.networks.c2s.PotionApplyPacketC2S;
 import org.confluence.mod.common.attachment.PlayerVoidVaultContainer;
 import org.confluence.mod.common.init.ModAttachmentTypes;
@@ -62,27 +64,33 @@ public final class PotionBagEffects {
 
     private static void addNormalItems(List<ItemStack> items, Map<Holder<MobEffect>, Integer> effects) {
         for (ItemStack item : items) {
-            if (item.getItem() instanceof PotionBag) continue;
-            for (var effect : PotionEffectRules.effects(item, false))
-                effects.merge(effect.getA(), effect.getB(), Math::max);
+            addNormalItem(item, effects);
         }
+    }
+
+    private static void addNormalItem(ItemStack item, Map<Holder<MobEffect>, Integer> effects) {
+        if (item.isEmpty() || item.getItem() instanceof PotionBag) return;
+        for (var effect : PotionEffectRules.effects(item))
+            effects.merge(effect.getA(), effect.getB(), Math::max);
     }
 
     public static void refresh(Player entity) {
         if (!(entity instanceof ServerPlayer player)) return;
         var available = new HashMap<Holder<MobEffect>, Integer>();
+        var stations = new HashMap<Holder<MobEffect>, Integer>();
         if (player.isAlive() && !player.isSpectator()) {
             int threshold = CommonConfig.POTION_BAG_EFFECT_COUNT.get();
-            for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-                ItemStack item = player.getInventory().getItem(i);
-                if (item.getItem() instanceof PotionBag) {
-                    addBagEffects(item, threshold, available);
-                }
+            boolean autoPotion = CommonConfig.AUTO_POTION_OPEN.get();
+            boolean portable = WorldOptions.enabled(player.level(), WorldOptions.Feature.PORTABLE_BUFF_STATIONS);
+            var inventory = player.getInventory();
+            for (int i = 0; i < inventory.getContainerSize(); i++) {
+                ItemStack item = inventory.getItem(i);
+                if (item.isEmpty()) continue;
+                if (item.getItem() instanceof PotionBag) addBagEffects(item, threshold, available);
+                else if (autoPotion) addNormalItem(item, available);
+                if (portable && i < inventory.items.size()) PortableBuffStations.collect(item, stations);
             }
-            if (CommonConfig.AUTO_POTION_OPEN.get()) {
-                for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-                    addNormalItems(List.of(player.getInventory().getItem(i)), available);
-                }
+            if (autoPotion) {
                 addNormalItems(player.getEnderChestInventory().getItems(), available);
                 if (OptionalMod.CONFLUENCE.isLoaded()) {
                     addNormalItems(player.getData(ModAttachmentTypes.PIGGY_BANK).getItems(), available);
@@ -115,6 +123,11 @@ public final class PotionBagEffects {
                 player.addEffect(new MobEffectInstance(effect.getKey(), -1, effect.getValue(), false, false));
             }
         }
+        // 同级或更强的常驻效果已生效时，不再刷新增益站的限时效果。
+        stations.forEach((effect, amplifier) -> {
+            if (!data.isForbidden(effect) && desired.getOrDefault(effect, -1) < amplifier)
+                player.addEffect(new MobEffectInstance(effect, 40, amplifier));
+        });
         boolean changed = !data.getPotions().equals(available) || !data.getCachedPotions().equals(desired);
         data.getPotions().clear();
         data.getPotions().putAll(available);

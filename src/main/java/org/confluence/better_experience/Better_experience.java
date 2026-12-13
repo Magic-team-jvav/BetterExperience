@@ -9,7 +9,9 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.confluence.better_experience.config.CommonConfig;
 import org.confluence.better_experience.init.*;
 import org.confluence.better_experience.intergration.OptionalMod;
-import org.confluence.better_experience.intergration.confluence.ConfluenceGunEvents;
+import org.confluence.better_experience.intergration.confluence.ConfluenceAmmoEvents;
+import org.confluence.better_experience.intergration.confluence.ConfluenceEvents;
+import org.confluence.better_experience.module.potionbag.PotionBagQuickUse;
 import org.confluence.better_experience.module.worldoptions.WoodenArrowRecipe;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,7 +46,9 @@ public class Better_experience {
         ModDataComponentTypes.TYPES.register(modEventBus);
 
         if (OptionalMod.CONFLUENCE.isLoaded()) {
-            NeoForge.EVENT_BUS.register(new ConfluenceGunEvents());
+            NeoForge.EVENT_BUS.register(new ConfluenceAmmoEvents());
+            NeoForge.EVENT_BUS.register(new ConfluenceEvents());
+            NeoForge.EVENT_BUS.register(new PotionBagQuickUse());
         }
     }
 

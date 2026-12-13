@@ -13,8 +13,6 @@ import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunctions;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import org.confluence.better_experience.Better_experience;
-import org.confluence.better_experience.mixin.accessor.PityLootEntryAccess;
-import org.confluence.better_experience.mixin.accessor.PityLootPoolAccess;
 
 import java.util.*;
 import java.util.function.Consumer;
@@ -36,16 +34,16 @@ public final class PityLootPools {
     }
 
     private static Optional<Plan> compile(LootPool pool, LootContext context) {
-        List<LootPoolEntryContainer> rawEntries = ((PityLootPoolAccess) pool).betterExperience$entries();
+        List<LootPoolEntryContainer> rawEntries = pool.entries;
         if (rawEntries.stream().noneMatch(entry -> LootPity.target(entry) != null)) return Optional.empty();
         for (LootPoolEntryContainer entry : rawEntries) {
             if (!(entry instanceof LootItem || entry instanceof EmptyLootItem)) return Optional.empty();
             // 多条目的掉落池中，条目各自的概率条件会改变参与抽取的权重。
             // 特殊组合交给原版计算，避免自行推算边际概率。
-            if (rawEntries.size() > 1 && conditions(entry).stream().anyMatch(PityChance::supported))
+            if (rawEntries.size() > 1 && entry.conditions.stream().anyMatch(PityChance::supported))
                 return Optional.empty();
         }
-        List<LootItemCondition> poolConditions = ((PityLootPoolAccess) pool).betterExperience$conditions();
+        List<LootItemCondition> poolConditions = pool.conditions;
         if (poolConditions.stream().anyMatch(PityChance::supported)
             && (!(pool.getRolls() instanceof net.minecraft.world.level.storage.loot.providers.number.ConstantValue(
             float value1
@@ -59,12 +57,12 @@ public final class PityLootPools {
             List<Candidate> candidates = new ArrayList<>();
             var ops = RegistryOps.create(JsonOps.INSTANCE, context.getLevel().registryAccess());
             for (LootPoolEntryContainer entry : rawEntries) {
-                List<LootItemCondition> chances = conditions(entry).stream().filter(PityChance::supported).toList();
+                List<LootItemCondition> chances = entry.conditions.stream().filter(PityChance::supported).toList();
                 LootPoolEntryContainer filtered = entry;
                 if (!chances.isEmpty()) {
                     JsonObject json = LootPoolEntries.CODEC.encodeStart(ops, entry).getOrThrow().getAsJsonObject();
                     JsonArray remaining = new JsonArray();
-                    for (LootItemCondition condition : conditions(entry)) {
+                    for (LootItemCondition condition : entry.conditions) {
                         if (!PityChance.supported(condition))
                             remaining.add(LootItemCondition.DIRECT_CODEC.encodeStart(ops, condition).getOrThrow());
                     }
@@ -73,16 +71,11 @@ public final class PityLootPools {
                 }
                 candidates.add(new Candidate(filtered, LootPity.target(entry), chances));
             }
-            PityLootPoolAccess access = (PityLootPoolAccess) pool;
-            return Optional.of(new Plan(candidates, access.betterExperience$conditions(), access.betterExperience$functions()));
+            return Optional.of(new Plan(candidates, poolConditions, pool.functions));
         } catch (RuntimeException error) {
             Better_experience.LOGGER.warn("Leaving unsupported rare loot pool {} unchanged", pool.getName(), error);
             return Optional.empty();
         }
-    }
-
-    private static List<LootItemCondition> conditions(LootPoolEntryContainer entry) {
-        return ((PityLootEntryAccess) entry).betterExperience$conditions();
     }
 
     private record Candidate(LootPoolEntryContainer entry, Item item, List<LootItemCondition> chances) {

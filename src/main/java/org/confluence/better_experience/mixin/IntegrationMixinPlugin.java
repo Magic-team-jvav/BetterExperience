@@ -25,9 +25,6 @@ public final class IntegrationMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith(".JeiRecipeTransferManagerMixin")) {
             return confluenceLoaded && jeiLoaded;
         }
-        if (mixinClassName.contains(".mixin.integration.confluence.")) {
-            return confluenceLoaded;
-        }
         return true;
     }
 

@@ -19,7 +19,6 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import org.confluence.better_experience.Better_experience;
 import org.confluence.better_experience.config.CommonConfig;
 import org.confluence.better_experience.init.ModAttachments;
-import org.confluence.better_experience.mixin.accessor.PityLootItemAccess;
 
 import java.util.*;
 
@@ -78,8 +77,8 @@ public final class LootPity {
     }
 
     public static Item target(LootPoolEntryContainer entry) {
-        if (!(entry instanceof LootItem)) return null;
-        Item item = ((PityLootItemAccess) entry).betterExperience$item().value();
+        if (!(entry instanceof LootItem loot)) return null;
+        Item item = loot.item.value();
         return rare(item) ? item : null;
     }
 
