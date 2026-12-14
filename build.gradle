@@ -87,11 +87,14 @@ dependencies {
     modRuntimeOnly "curse.maven:jei-238222:${jei_file_id}"
 
     modImplementation "curse.maven:jade-324717:6855440"
-    modImplementation "curse.maven:geckolib-388172:${geckolib_file_id}"
     confluenceBundle "curse.maven:confluence-1209464:${confluence_file_id}"
-    modRuntimeOnly "curse.maven:curios-309927:6418456"
-    modRuntimeOnly "curse.maven:confluence-1209464:${confluence_file_id}"
-    modRuntimeOnly "org.mesdag:ParticleStorm-forge-${minecraft_version}:${particlestorm_version}"
+    // 仅在开发环境加载汇流时提供其运行前置。
+    if (!project.hasProperty("withoutConfluence")) {
+        modRuntimeOnly "curse.maven:geckolib-388172:${geckolib_file_id}"
+        modRuntimeOnly "curse.maven:curios-309927:6418456"
+        modRuntimeOnly "curse.maven:confluence-1209464:${confluence_file_id}"
+        modRuntimeOnly "org.mesdag:ParticleStorm-forge-${minecraft_version}:${particlestorm_version}"
+    }
     modCompileOnly "curse.maven:curios-309927:6418456"
     modCompileOnly "curse.maven:confluence-1209464:${confluence_file_id}"
     modCompileOnly "curse.maven:sophisticated-core-618298:10158083"
