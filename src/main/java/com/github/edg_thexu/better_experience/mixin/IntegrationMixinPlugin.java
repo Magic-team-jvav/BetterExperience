@@ -20,7 +20,6 @@ public final class IntegrationMixinPlugin implements IMixinConfigPlugin {
     public boolean shouldApplyMixin(String target, String mixin) {
         if (mixin.endsWith(".JeiRecipeTransferManagerMixin"))
             return loaded.contains("jei") && loaded.contains("confluence");
-        if (mixin.contains(".integration.terra_entity.")) return loaded.contains("terra_entity");
         if (mixin.endsWith(".StackNetworkMixin")) return !loaded.contains("confluence_magic_lib");
         if (mixin.endsWith(".ContainerStackLimitMixin")) return !loaded.contains("confluence");
         return true;

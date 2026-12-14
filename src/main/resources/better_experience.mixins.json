@@ -28,8 +28,7 @@
     "SpawnCapMixin",
     "SpawnRateMixin",
     "StackNetworkMixin",
-    "VillagerOffersMixin",
-    "integration.terra_entity.BaseSlimeMixin"
+    "VillagerOffersMixin"
   ],
   "client": [
     "client.ConvenienceMovementMixin",

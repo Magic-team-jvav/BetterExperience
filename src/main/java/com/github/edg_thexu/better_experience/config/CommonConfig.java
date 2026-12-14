@@ -71,12 +71,6 @@ public class CommonConfig {
      */
     public static ForgeConfigSpec.BooleanValue VALID_BONEMEAL_TARGET;
 
-    //**************************** Entity ****************************
-    /**
-     * 禁止史莱姆死亡时生成熔岩
-     */
-    public static ForgeConfigSpec.BooleanValue SLIME_DIE_NO_LAVA;
-
     public static ForgeConfigSpec init(ForgeConfigSpec.Builder BUILDER) {
 
         // 药水无线续杯
@@ -131,10 +125,6 @@ public class CommonConfig {
         VALID_BONEMEAL_TARGET = BUILDER
             .comment("允许使用骨粉催熟石树苗。")
                 .define("valid_bonemeal_target", true);
-
-        SLIME_DIE_NO_LAVA = BUILDER
-            .comment("阻止熔岩史莱姆死亡时生成熔岩。")
-                .define("slime_die_no_lava", true);
 
         SPEC = BUILDER.build();
         return SPEC;
