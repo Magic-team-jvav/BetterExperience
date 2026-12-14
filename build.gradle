@@ -148,7 +148,6 @@ dependencies {
     jarJar "com.google.re2j:re2j:1.8"
     additionalRuntimeClasspath "com.google.re2j:re2j:1.8"
     implementation "top.theillusivec4.curios:curios-neoforge:${curios_version}"
-    implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
 
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
@@ -165,8 +164,12 @@ dependencies {
     runtimeOnly "curse.maven:sophisticated-core-618298:10157968"
     runtimeOnly "curse.maven:sophisticated-storage-619320:10094567"
 
+    // 仅在开发环境加载汇流时提供其运行前置。
+    if (!project.hasProperty("withoutConfluence")) {
+        localRuntime "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
+        runtimeOnly "curse.maven:confluence-1209464:${confluence_file_id}"
+    }
     compileOnly "curse.maven:confluence-1209464:${confluence_file_id}"
-    runtimeOnly "curse.maven:confluence-1209464:${confluence_file_id}"
     compileOnly "curse.maven:terra-curio-1027625:9627925"
     compileOnly("org.confluence.lib:ConfluenceMagicLib-neoforge-${minecraft_version}:${magiclib_version}") { transitive = false }
     compileOnly("org.mesdag:ParticleStorm-neoforge-${minecraft_version}:1.6.0") { transitive = false }

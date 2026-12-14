@@ -41,7 +41,6 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import org.confluence.better_experience.Better_experience;
-import org.confluence.better_experience.client.renderer.SimpleGeoItemRenderer;
 import org.confluence.better_experience.init.ModBlocks;
 import org.confluence.better_experience.intergration.OptionalMod;
 import org.confluence.better_experience.menu.AutoFishMenu;
@@ -50,20 +49,12 @@ import org.confluence.better_experience.module.autofish.FishingCatchFilter;
 import org.confluence.better_experience.module.worldoptions.WorldOptions;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.animatable.GeoBlockEntity;
-import software.bernie.geckolib.animatable.GeoItem;
-import software.bernie.geckolib.animatable.client.GeoRenderProvider;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 import static net.minecraft.world.level.block.ChestBlock.FACING;
-
 
 public class AutoFishBlock extends BaseEntityBlock {
 
@@ -74,7 +65,6 @@ public class AutoFishBlock extends BaseEntityBlock {
     }
 
     public static final BooleanProperty TURN = BooleanProperty.create("turn_on");
-
 
     public static final MapCodec<AutoFishBlock> CODEC = simpleCodec(AutoFishBlock::new);
 
@@ -138,8 +128,7 @@ public class AutoFishBlock extends BaseEntityBlock {
         });
     }
 
-    public static class AutoFishMachineEntity extends ChestBlockEntity implements GeoBlockEntity, WorldlyContainer {
-
+    public static class AutoFishMachineEntity extends ChestBlockEntity implements WorldlyContainer {
 
         private @Nullable UUID ownerId;
         private FishingCatchFilter catchFilter = FishingCatchFilter.DEFAULT;
@@ -472,17 +461,6 @@ public class AutoFishBlock extends BaseEntityBlock {
             }
         }
 
-        private final AnimatableInstanceCache CACHE = GeckoLibUtil.createInstanceCache(this);
-
-        @Override
-        public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        }
-
-        @Override
-        public AnimatableInstanceCache getAnimatableInstanceCache() {
-            return CACHE;
-        }
-
         @Override
         public int @NotNull [] getSlotsForFace(@NotNull Direction direction) {
             return direction == Direction.UP && OptionalMod.CONFLUENCE.isLoaded() ? new int[]{AutoFishMenu.BAIT_SLOT} : catchSlots;
@@ -500,12 +478,9 @@ public class AutoFishBlock extends BaseEntityBlock {
         }
     }
 
-    public static class Item extends BlockItem implements GeoItem {
-        private final AnimatableInstanceCache CACHE = GeckoLibUtil.createInstanceCache(this);
-
+    public static class Item extends BlockItem {
         public Item(AutoFishBlock pBlock) {
-            super(pBlock, new Properties()
-            );
+            super(pBlock, new Properties());
         }
 
         @Override
@@ -516,24 +491,5 @@ public class AutoFishBlock extends BaseEntityBlock {
             tooltip.add(Component.translatable("better_experience.autofish.tooltip." + equipment));
             tooltip.add(Component.translatable("better_experience.autofish.tooltip.start"));
         }
-
-        @Override
-        public void createGeoRenderer(Consumer<GeoRenderProvider> consumer) {
-            consumer.accept(new SimpleGeoItemRenderer<>(
-                Better_experience.space("geo/block/auto_fish_block.geo.json"),
-                Better_experience.space("textures/block/auto_fish_block.png"),
-                null
-            ));
-        }
-
-        @Override
-        public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        }
-
-        @Override
-        public AnimatableInstanceCache getAnimatableInstanceCache() {
-            return CACHE;
-        }
     }
-
 }
