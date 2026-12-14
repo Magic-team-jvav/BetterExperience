@@ -63,7 +63,7 @@ public class ModUtils {
     public static boolean tryAddItemStackToItemStacks(ItemStack item, List<ItemStack> items){
         // 尝试将新物品堆叠到已有的相同物品槽中
         for (ItemStack current : items) {
-            if (!current.isEmpty() && current.is(item.getItem()) && current.getCount() < current.getMaxStackSize()) {
+            if (!current.isEmpty() && ItemStack.isSameItemSameTags(current, item) && current.getCount() < current.getMaxStackSize()) {
                 // 计算可以堆叠的数量
                 int transfer = Math.min(item.getCount(), current.getMaxStackSize() - current.getCount());
                 current.grow(transfer); // 增加当前物品的数量
@@ -89,7 +89,7 @@ public class ModUtils {
             if(firstEmptyIndex == -1 && current.isEmpty() ){
                 firstEmptyIndex = items.indexOf(current);
             }
-            if (current.is(item.getItem()) && current.getCount() < current.getMaxStackSize()) {
+            if (ItemStack.isSameItemSameTags(current, item) && current.getCount() < current.getMaxStackSize()) {
                 // 计算可以堆叠的数量
                 int transfer = Math.min(item.getCount(), current.getMaxStackSize() - current.getCount());
                 current.grow(transfer); // 增加当前物品的数量
@@ -111,6 +111,17 @@ public class ModUtils {
      * 合并堆叠物品
      * @param items 物品列表
      */
+    public static int mergeItemStacks(ItemStack source, ItemStack target) {
+        if (source == target || source.isEmpty() || target.isEmpty()
+            || !ItemStack.isSameItemSameTags(source, target)) {
+            return 0;
+        }
+        int transfer = net.minecraft.util.Mth.clamp(target.getMaxStackSize() - target.getCount(), 0, source.getCount());
+        target.grow(transfer);
+        source.shrink(transfer);
+        return transfer;
+    }
+
     public static void unionItemStacks(List<ItemStack> items){
         for (int i = 0; i < items.size(); i++) {
             ItemStack current = items.get(i);

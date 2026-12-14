@@ -1,35 +1,78 @@
 package com.github.edg_thexu.better_experience.event;
 
 import com.github.edg_thexu.better_experience.Better_experience;
-import com.github.edg_thexu.better_experience.intergration.confluence.ConfluenceHelper;
 import com.github.edg_thexu.better_experience.mixed.IFishingHook;
+import com.github.edg_thexu.better_experience.module.ammochain.AmmoChainManager;
+import com.github.edg_thexu.better_experience.module.autopotion.ForbiddenConfig;
 import com.github.edg_thexu.better_experience.module.boomstaff.ExplodeManager;
+import com.github.edg_thexu.better_experience.module.fluidstaff.FluidStaffManager;
+import com.github.edg_thexu.better_experience.module.spacestaff.SpacePlacementManager;
+import com.github.edg_thexu.better_experience.module.voidstaff.VoidStaffManager;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.loot.LootParams;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingGetProjectileEvent;
 import net.minecraftforge.event.entity.player.ItemFishedEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
 
 import java.util.List;
 
 @Mod.EventBusSubscriber(modid = Better_experience.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class GameEvent {
-
-
+    @SubscribeEvent
+    public static void reload(AddReloadListenerEvent event) {
+        event.addListener(ForbiddenConfig.getInstance());
+    }
 
     @SubscribeEvent
-    public static void serverTick(TickEvent.ServerTickEvent event){
-        ExplodeManager.getInstance().tickHandle();
+    public static void selectAmmo(LivingGetProjectileEvent event) {
+        if (event.getEntity() instanceof Player player) {
+            event.setProjectileItemStack(AmmoChainManager.projectile(player, event.getProjectileWeaponItemStack(), event.getProjectileItemStack()));
+        }
+    }
 
+    @SubscribeEvent
+    public static void serverStopped(ServerStoppedEvent event) {
+        ExplodeManager.getInstance().clear();
+        SpacePlacementManager.getInstance().clear();
+        FluidStaffManager.getInstance().clear();
+    }
+
+    @SubscribeEvent
+    public static void serverTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        ExplodeManager.getInstance().tickHandle();
+        SpacePlacementManager.getInstance().tick();
+        FluidStaffManager.getInstance().tick();
+
+    }
+
+    @SubscribeEvent
+    public static void voidStaffLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            VoidStaffManager.synchronize(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void voidStaffRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) VoidStaffManager.synchronize(player);
+    }
+
+    @SubscribeEvent
+    public static void voidStaffDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            VoidStaffManager.synchronize(player);
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -40,22 +83,6 @@ public class GameEvent {
         Level level = event.getHookEntity().level();
         if(ihook.betterExperience$isSimulation() && level instanceof ServerLevel serverLevel){
             List<ItemStack> items = event.getDrops();
-//            if(ConfluenceHelper.isLoaded()) {
-//                // 宝匣掉率增加
-//                int luck = hook.luck;
-//
-//                Player player = hook.getPlayerOwner();
-//                float chance = player != null && player.hasEffect(ModEffects.CRATE) ? 0.25f : 0.1f;
-//                chance += luck / 30f;
-//
-//                if (level.random.nextFloat() < chance) {
-//                    items = serverLevel.getServer().reloadableRegistries().getLootTable(ModLootTables.CRATE)
-//                            .getRandomItems(new LootParams.Builder(serverLevel)
-//                                    .withParameter(LootContextParams.ORIGIN, hook.position())
-//                                    .withParameter(LootContextParams.THIS_ENTITY, hook)
-//                                    .create(LootContextParamSets.GIFT));
-//                }
-//            }
             // 取消原版收回物品
             ihook.betterExperience$setItems(items);
             event.setCanceled(true);
@@ -63,28 +90,4 @@ public class GameEvent {
 
     }
 
-//    @SubscribeEvent
-//    public static void consumeBullet(GunEvent.ShrinkBulletEvent event) {
-//        Player player = event.getPlayer();
-//        Inventory inventory = player.getInventory();
-//        NonNullList<ItemStack> stackNonNullList = inventory.items;
-//        List<ItemStack> copyList = new ArrayList<>(stackNonNullList);
-//
-//        GunEvent.InventoryExtraEvent inventoryExtraEvent = new GunEvent.InventoryExtraEvent(player, (BaseGun) event.getGunStack().getItem(), copyList);
-//        NeoForge.EVENT_BUS.post(inventoryExtraEvent);
-//
-//        for (ItemStack item : inventoryExtraEvent.getAmmoList()) {
-//            if (item == null || item.is(Items.AIR)) continue;
-//            if (item.is(TGTags.AMMO) && isCompatible(player, item, event.getGunStack())) {
-//                if(item.getCount() >= CommonConfig.INFINITE_AMMO_STACK_SIZE.get()){
-//                    event.setCanceled(true);
-//                    return;
-//                }
-//            }
-//        }
-
-//        if(event.getBulletStack().getCount() >= CommonConfig.INFINITE_AMMO_STACK_SIZE.get()){
-//            event.setCanceled(true);
-//        }
-//    }
 }

@@ -6,9 +6,9 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
 @Pseudo
 @Mixin(targets = "org.confluence.terraentity.entity.monster.slime.BaseSlime")
-//@Mixin(BaseSlime.class)
 public class BaseSlimeMixin {
 
     @Inject(method = "tickDeath", at = @At(value = "INVOKE", target = "Lorg/confluence/terraentity/entity/monster/slime/BaseSlime;level()Lnet/minecraft/world/level/Level;"), cancellable = true)

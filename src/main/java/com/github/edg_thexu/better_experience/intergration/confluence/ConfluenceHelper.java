@@ -1,6 +1,5 @@
 package com.github.edg_thexu.better_experience.intergration.confluence;
 
-
 import net.minecraftforge.fml.ModList;
 
 public class ConfluenceHelper {

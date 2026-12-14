@@ -1,8 +1,9 @@
 package com.github.edg_thexu.better_experience.networks.c2s;
 
 import com.github.edg_thexu.better_experience.attachment.AutoPotionAttachment;
-import com.github.edg_thexu.better_experience.config.CommonConfig;
-import com.github.edg_thexu.better_experience.module.autopotion.PlayerInventoryManager;
+import com.github.edg_thexu.better_experience.init.ModAttachments;
+import com.github.edg_thexu.better_experience.module.potionbag.PotionBagEffects;
+import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.network.NetworkEvent;
@@ -20,7 +21,7 @@ public class PotionApplyPacketC2S {
     public PotionApplyPacketC2S(FriendlyByteBuf buf) {
         CompoundTag tag = buf.readAnySizeNbt();
         attachment = new AutoPotionAttachment();
-        attachment.deserializeNBT(tag);
+        attachment.deserializeNBT(null, tag);
     }
 
     public static PotionApplyPacketC2S decode(FriendlyByteBuf buffer) {
@@ -28,18 +29,20 @@ public class PotionApplyPacketC2S {
     }
 
     public static void encode(PotionApplyPacketC2S packet, FriendlyByteBuf buf) {
-        buf.writeNbt(packet.attachment.serializeNBT());
+        buf.writeNbt(packet.attachment.serializeNBT(null));
     }
 
     public static void handle(PotionApplyPacketC2S packet, Supplier<NetworkEvent.Context> ctx) {
         NetworkEvent.Context context = ctx.get();
         context.enqueueWork(() -> {
-            if(CommonConfig.AUTO_POTION_OPEN.get()) { // 在服务端进行判断
-                PlayerInventoryManager.apply(packet.attachment, context.getSender());
-            }else{
-                // 清除效果
-                PlayerInventoryManager.apply(new AutoPotionAttachment(), context.getSender());
+            var player = context.getSender();
+            if (player != null) {
+                player.getData(ModAttachments.AUTO_POTION).copyPreferences(packet.attachment);
+                PotionBagEffects.refresh(player);
+            } else if (Minecraft.getInstance().player != null) {
+                Minecraft.getInstance().player.getData(ModAttachments.AUTO_POTION).copyFromServer(packet.attachment);
             }
         });
+        context.setPacketHandled(true);
     }
 }

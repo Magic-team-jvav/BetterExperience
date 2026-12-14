@@ -1,230 +1,171 @@
-buildscript {
-    repositories {
-        // These repositories are only for Gradle plugins, put any other repositories in the repository block further below
-        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
-        mavenCentral()
-    }
-    dependencies {
-        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '[6.0,6.2)', changing: true
-        classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
-        classpath 'org.parchmentmc:librarian:1.+'
-        classpath 'gradle.plugin.com.github.johnrengelman:shadow:7.1.2'
-    }
+plugins {
+    id 'idea'
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.141'
 }
 
-
-apply plugin: 'eclipse'
-apply plugin: 'net.minecraftforge.gradle'
-apply plugin: 'org.parchmentmc.librarian.forgegradle'
-apply plugin: 'org.spongepowered.mixin'
-apply plugin: 'java'
-apply plugin: 'idea'
-apply plugin: 'com.github.johnrengelman.shadow'
-
-
-group = mod_group_id
 version = mod_version
+group = mod_group_id
 
 base {
     archivesName = mod_id
 }
 
-java {
-    toolchain.languageVersion = JavaLanguageVersion.of(17)
-}
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
-configurations {
-    libraries
-    // This way, you only need one dependency declaration for both runtime and compile dependencies
-    implementation.extendsFrom libraries
-}
-configurations {
-    runtimeClasspath.extendsFrom localRuntime
-}
+legacyForge {
+    version = project.minecraft_version + '-' + project.forge_version
 
-minecraft {
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
 
-    mappings channel: mapping_channel, version: mapping_version
-    copyIdeResources = true
-    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
     runs {
-        configureEach {
-            workingDirectory project.file('run')
-            property 'forge.logging.markers', 'REGISTRIES'
-            property 'forge.logging.console.level', 'debug'
-            mods {
-                "${mod_id}" {
-                    source sourceSets.main
-                }
-            }
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', "${buildDir}/createSrgToMcp/output.srg"
-            property 'geckolib.disable_examples', 'true'
-
-
+        client {
+            client()
         }
-        client {}
+
         server {
-            jvmArgs "-XX:+AllowEnhancedClassRedefinition"
+            server()
         }
 
         data {
-            workingDirectory project.file('run-data')
-            args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
+            data()
+            programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
         }
 
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+
+            logLevel = org.slf4j.event.Level.DEBUG
+            jvmArguments.addAll([
+                    "-XX:+IgnoreUnrecognizedVMOptions",
+                    "-XX:+AllowEnhancedClassRedefinition",
+            ])
+        }
     }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+repositories {
+    maven {
+        name = 'CurseMaven'
+        url = 'https://www.cursemaven.com'
+        content { includeGroup 'curse.maven' }
+    }
+    maven {
+        name = 'MagicTeam'
+        url = 'https://maven.confluence.ink/releases'
+        content { includeGroup 'org.mesdag' }
+    }
+    mavenCentral()
+}
+
+configurations {
+    confluenceBundle
+}
+
+dependencies {
+    implementation(jarJar("com.google.re2j:re2j:1.8"))
+    additionalRuntimeClasspath "com.google.re2j:re2j:1.8"
+    modImplementation "org.mesdag:PortLib:${portlib_version}"
+    interfaceInjectionData "org.mesdag:PortLib:${portlib_version}"
+    compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.5.3"))
+    implementation(jarJar("io.github.llamalad7:mixinextras-forge:0.5.3"))
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+
+    modCompileOnly "curse.maven:jei-238222:${jei_file_id}"
+    modRuntimeOnly "curse.maven:jei-238222:${jei_file_id}"
+
+    modImplementation "curse.maven:jade-324717:6855440"
+    modImplementation "curse.maven:geckolib-388172:${geckolib_file_id}"
+    confluenceBundle "curse.maven:confluence-1209464:${confluence_file_id}"
+    modRuntimeOnly "curse.maven:curios-309927:6418456"
+    modRuntimeOnly "curse.maven:confluence-1209464:${confluence_file_id}"
+    modRuntimeOnly "org.mesdag:ParticleStorm-forge-${minecraft_version}:${particlestorm_version}"
+    modCompileOnly "curse.maven:curios-309927:6418456"
+    modCompileOnly "curse.maven:confluence-1209464:${confluence_file_id}"
+    modCompileOnly "curse.maven:sophisticated-core-618298:10158083"
+    modCompileOnly "curse.maven:sophisticated-storage-619320:10219308"
+    modCompileOnly "org.mesdag:ParticleStorm-forge-${minecraft_version}:${particlestorm_version}"
+}
+
+// 汇流内嵌的联动库仅用于编译，不重复打包或交给模组依赖约束处理。
+def embeddedLibraries = tasks.register('extractConfluenceLibraries', Sync) {
+    from({ zipTree(configurations.confluenceBundle.singleFile) }) {
+        include 'META-INF/jarjar/org.confluence.*.jar'
+        eachFile { path = name }
+        includeEmptyDirs = false
+    }
+    into layout.buildDirectory.dir('confluenceLibraries')
+}
+
+dependencies {
+    compileOnly files(fileTree(layout.buildDirectory.dir('confluenceLibraries')) {
+        include '*.jar'
+    }).builtBy(embeddedLibraries)
 }
 
 mixin {
     add sourceSets.main, "${mod_id}.refmap.json"
     config "${mod_id}.mixins.json"
 }
-jarJar.enable()
 
-// Include resources generated by data generators.
-sourceSets.main.resources { srcDir 'src/generated/resources' }
+jar {
+    manifest.attributes('MixinConfigs': "${mod_id}.mixins.json")
+}
 
-repositories {
-    flatDir {
-        dir 'libs'
+tasks.named('processResources', ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            forge_version          : forge_version,
+            forge_version_range    : forge_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description
+    ]
+    inputs.properties replaceProperties
+
+    filesMatching(['META-INF/mods.toml']) {
+        expand replaceProperties
     }
-    mavenLocal()
-    maven {
-        name = "Jared's maven"
-        url = "https://maven.blamejared.com/"
-    }
+}
 
-    maven {
-        name = "TerraformersMC"
-        url = "https://maven.terraformersmc.com/"
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            from components.java
+        }
     }
-
-    maven {
-        url = "https://www.cursemaven.com"
-    }
-
-// This is the repositories block in your build.gradle. NOT the one in publishing, or in buildscript. If it does not exist already, create it.
-    maven {
-        name = 'GeckoLib'
-        url 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
-        content {
-            includeGroupByRegex("software\\.bernie.*")
-            includeGroup("com.eliotlash.mclib")
+    repositories {
+        maven {
+            url "file://${project.projectDir}/repo"
         }
     }
 }
 
-dependencies {
-    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
-
-    // JEI
-    compileOnly fg.deobf("mezz.jei:jei-1.20.1-common-api:${jei_version}")
-    compileOnly fg.deobf("mezz.jei:jei-1.20.1-forge-api:${jei_version}")
-    compileOnly fg.deobf("mezz.jei:jei-1.20.1-forge:${jei_version}")
-    runtimeOnly fg.deobf("mezz.jei:jei-1.20.1-forge:${jei_version}")
-
-
-    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
-    compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.3.6"))
-    implementation(jarJar("io.github.llamalad7:mixinextras-forge:0.3.6")) {
-        jarJar.ranged(it, "[0.3.6,)")
-    }
-
-    // 车万女仆
-//    compileOnly fg.deobf("curse.maven:touhou-little-maid-355044:6302618")
-//    runtimeOnly fg.deobf("curse.maven:touhou-little-maid-355044:6302618")
-
-    // jade
-    compileOnly fg.deobf("curse.maven:jade-324717:6271651")
-    runtimeOnly fg.deobf("curse.maven:jade-324717:6271651")
-
-    implementation fg.deobf("software.bernie.geckolib:geckolib-forge-${minecraft_version}:${geckolib_version}")
-
-//    implementation jarJar(files("libs/cafelib-1.0.0-all.jar")){
-//        jarJar.ranged(it, "[1.0.0,)")
-//    }
-
-//    files("libs/cafelib-1.0.0.jar")
-//    implementation files(fg.deobf("libs:cafelib:1.0.0-all"))
-
-//    implementation fg.deobf("libs:cafelib:1.0.0-all")
-//    jarJar(files("libs/cafelib-1.0.0-all.jar")) {
-//        jarJar.ranged(it, "[1.0.0,)")
-//    }
-
-    jarJar(implementation fg.deobf("libs:cafelib:1.0.0-all")) {
-        jarJar.ranged(it, "[1.0.0,)")
-    }
-
-
-
-//    implementation "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
-//    implementation "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
-//    implementation "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
-
-//    implementation(files("libs/ConfluenceOtherworld-1.1.4-alpha.jar"))
-//    implementation(files("libs/terra_entity-1.1.14.jar"))
-//    implementation(files("libs/confluence_magic_lib-0.0.1.jar"))
-//    implementation(files("libs/terra_guns-1.21.1-1.0.jar"))
-//    implementation(files("libs/terra_curio-1.1.0.jar"))
-
-//    compileOnly(files("libs/ConfluenceOtherworld-1.1.4-alpha.jar"))
-//    compileOnly(files("libs/terra_entity-1.1.14.jar"))
-    compileOnly fg.deobf("curse.maven:terra-entity-1173196:6488255")
-//    runtimeOnly fg.deobf("curse.maven:terra-entity-1173196:6488255")
-//    compileOnly(files("libs/confluence_magic_lib-0.0.1.jar"))
-//    compileOnly(files("libs/terra_guns-1.21.1-1.0.jar"))
-//    compileOnly(files("libs/terra_curio-1.1.0.jar"))
-
-//    implementation "curse.maven:confluence-1209464:6343042"
-////    compileOnly "curse.maven:confluence-1209464:6343042"
-//    compileOnly "curse.maven:terra-entity-1173196:6249871"
-////    runtimeOnly "curse.maven:terra-entity-1173196:6249871"
-
-//    compileOnly "curse.maven:terra-curio-1027625:6254391"
-//    runtimeOnly "curse.maven:terra-curio-1027625:6254391"
-
-}
-
-
-
-tasks.named('processResources', ProcessResources).configure {
-    var replaceProperties = [minecraft_version   : minecraft_version, minecraft_version_range: minecraft_version_range,
-                             forge_version       : forge_version, forge_version_range: forge_version_range,
-                             loader_version_range: loader_version_range,
-                             mod_id              : mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
-                             mod_authors         : mod_authors, mod_description: mod_description,]
-
-    inputs.properties replaceProperties
-
-    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
-        expand replaceProperties + [project: project]
-    }
-}
-
-tasks.named('jar', Jar).configure {
-    manifest {
-        attributes(["Specification-Title"     : mod_id,
-                    "Specification-Vendor"    : mod_authors,
-                    "Specification-Version"   : "1", // We are version 1 of ourselves
-                    "Implementation-Title"    : project.name,
-                    "Implementation-Version"  : project.jar.archiveVersion,
-                    "Implementation-Vendor"   : mod_authors,
-                    "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")])
-    }
-
-    finalizedBy 'reobfJar'
-}
-
-task sourcesJar(type: Jar) {
-    from sourceSets.main.allJava
-    archiveClassifier = 'sources'
-}
-
 tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xlint:-removal']
 }
 
-tasks.withType(Copy).all { duplicatesStrategy 'exclude' }
-
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}

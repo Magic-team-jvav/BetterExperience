@@ -1,6 +1,6 @@
 package com.github.edg_thexu.better_experience.mixin;
 
-import com.github.edg_thexu.better_experience.config.CommonConfig;
+import com.github.edg_thexu.better_experience.module.worldoptions.WorldOptions;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.ItemStack;
@@ -14,7 +14,7 @@ public class ArrowItemMixin {
 
     @Inject(method = "isInfinite", at = @At("HEAD"), cancellable = true)
     private void isInfiniteMixin(ItemStack stack, ItemStack bow, Player player, CallbackInfoReturnable<Boolean> cir) {
-        if(CommonConfig.INFINITE_AMMO.get() && stack.getCount() >= CommonConfig.INFINITE_AMMO_STACK_SIZE.get()){
+        if (WorldOptions.keepsAmmo(player.level(), stack)) {
             cir.setReturnValue(true);
             cir.cancel();
         }

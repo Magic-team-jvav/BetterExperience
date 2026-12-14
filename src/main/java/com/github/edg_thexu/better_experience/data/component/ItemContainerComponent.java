@@ -1,19 +1,20 @@
 package com.github.edg_thexu.better_experience.data.component;
 
 import com.github.edg_thexu.better_experience.init.ModDataComponentTypes;
-import com.github.edg_thexu.cafelib.api.datacomponent.IDataComponentType;
-import com.github.edg_thexu.cafelib.data.codec.DataComponentProvider;
-import com.mojang.serialization.*;
+import com.github.edg_thexu.better_experience.item.PotionBag;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 
-public class ItemContainerComponent extends SimpleContainer implements IDataComponentType<ItemContainerComponent> {
+public class ItemContainerComponent extends SimpleContainer {
 
     public static Supplier<Codec<ItemContainerComponent>> CODEC =  ()->RecordCodecBuilder.create(instance -> instance.group(
             Codec.INT.fieldOf("size").forGetter(ItemContainerComponent::getContainerSize),
@@ -31,8 +32,6 @@ public class ItemContainerComponent extends SimpleContainer implements IDataComp
         return itemContainerComponent;
     }));
 
-//    public static StreamCodec<ByteBuf, ItemContainerComponent> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);
-
     UUID id; // 只是为了hashCode
     private boolean autoCollect;
 
@@ -45,16 +44,6 @@ public class ItemContainerComponent extends SimpleContainer implements IDataComp
         this.autoCollect = autoCollect;
     }
 
-    @Override
-    public boolean equals(Object obj) {
-        return false;
-    }
-
-    @Override
-    public int hashCode() {
-        return id.hashCode();
-    }
-
     public boolean isAutoCollect() {
         return autoCollect;
     }
@@ -63,8 +52,25 @@ public class ItemContainerComponent extends SimpleContainer implements IDataComp
         this.autoCollect = autoCollect;
     }
 
-    @Override
-    public DataComponentProvider<ItemContainerComponent> provider() {
-        return ModDataComponentTypes.ITEM_CONTAINER_COMPONENT.get();
+    private static final String LEGACY_KEY = "better_experience:item_container";
+
+    public static ItemContainerComponent read(ItemStack stack) {
+        CompoundTag tag = stack.get(ModDataComponentTypes.ITEM_CONTAINER_COMPONENT.get());
+        if (tag != null) return CODEC.get().parse(NbtOps.INSTANCE, tag).getOrThrow(false, message -> {
+        });
+        if (stack.hasTag() && stack.getTag().contains(LEGACY_KEY, 8)) {
+            var json = com.google.gson.JsonParser.parseString(stack.getTag().getString(LEGACY_KEY));
+            return CODEC.get().parse(JsonOps.INSTANCE, json).getOrThrow(false, message -> {
+            });
+        }
+        return null;
+    }
+
+    public void saveTo(ItemStack stack) {
+        if (!(stack.getItem() instanceof PotionBag)) return;
+        var tag = CODEC.get().encodeStart(NbtOps.INSTANCE, this).getOrThrow(false, message -> {
+        });
+        stack.set(ModDataComponentTypes.ITEM_CONTAINER_COMPONENT.get(), (CompoundTag) tag);
+        stack.removeTagKey(LEGACY_KEY);
     }
 }

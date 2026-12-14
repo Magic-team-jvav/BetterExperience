@@ -2,28 +2,41 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.github.edg_thexu.better_experience.mixin",
-  "compatibilityLevel": "JAVA_8",
+  "compatibilityLevel": "JAVA_17",
   "refmap": "better_experience.refmap.json",
   "mixins": [
     "ArrowItemMixin",
-    "ChestMenuMixin",
+    "BowItemMixin",
+    "BrewingWorldOptionsMixin",
+    "CampfireWorldOptionsMixin",
+    "ContainerDropsMixin",
+    "ContainerStackLimitMixin",
+    "DroppedItemStackLimitMixin",
+    "EyeOfEnderMixin",
     "FishingHookMixin",
-    "ItemMixin",
+    "FriendlyMobMixin",
+    "FurnaceWorldOptionsMixin",
+    "ItemHandlerStackLimitMixin",
     "ItemStackMixin",
-    "PlayerMixin",
+    "LocalSpawnCapMixin",
+    "LootPityPoolMixin",
+    "LootPityTableMixin",
+    "OptionalRecipeMixin",
     "PotionItemMixin",
-    "ProjectileWeaponItemMixin",
-    "RecipeManagerMixin",
-    "SlotMixin",
-    "integration.jei.RecipeGuiLayoutsMixin",
-    "integration.jei.RecipeLayoutWithButtonsMixin",
+    "RespawnAnchorMixin",
+    "SmithingTemplateMixin",
+    "SpawnCapMixin",
+    "SpawnRateMixin",
+    "StackNetworkMixin",
+    "VillagerOffersMixin",
     "integration.terra_entity.BaseSlimeMixin"
   ],
   "client": [
-    "client.AbstractContainerScreenMixin",
-    "integration.jei.RecipeGuiMixin"
+    "client.ConvenienceMovementMixin",
+    "integration.confluence.JeiRecipeTransferManagerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
-  }
+  },
+  "plugin": "com.github.edg_thexu.better_experience.mixin.IntegrationMixinPlugin"
 }

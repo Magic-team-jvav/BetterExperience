@@ -18,8 +18,4 @@ public interface IFishingHook {
     List<ItemStack> betterExperience$getItems();
 
     void betterExperience$setItems(List<ItemStack> items);
-
-    boolean betterExperience$isAutoCatch();
-
-    void betterExperience$setAutoCatch(boolean autoCatch);
 }

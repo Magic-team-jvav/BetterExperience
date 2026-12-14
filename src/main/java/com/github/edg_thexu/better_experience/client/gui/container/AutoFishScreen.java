@@ -1,116 +1,243 @@
 package com.github.edg_thexu.better_experience.client.gui.container;
 
 import com.github.edg_thexu.better_experience.Better_experience;
-import com.github.edg_thexu.better_experience.intergration.confluence.ConfluenceHelper;
-import com.github.edg_thexu.better_experience.intergration.terra_curios.TCHelper;
 import com.github.edg_thexu.better_experience.menu.AutoFishMenu;
-import com.github.edg_thexu.better_experience.module.autofish.AutoFishManager;
-import com.github.edg_thexu.better_experience.networks.c2s.ServerBoundPacketC2S;
-import com.github.edg_thexu.better_experience.utils.ModUtils;
+import com.github.edg_thexu.better_experience.networks.s2c.FishingFilterSnapshotPacket;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
-import net.minecraft.client.gui.screens.inventory.CyclingSlotBackground;
+import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class AutoFishScreen extends ContainerScreen {
+    private static final ResourceLocation CHEST_TEXTURE = ResourceLocation.withDefaultNamespace("textures/gui/container/generic_54.png");
+    private static final ResourceLocation EQUIPMENT_TEXTURE = Better_experience.space("textures/gui/container/auto_fish.png");
 
-    Button startBt;
+    private final AutoFishMenu fishingMenu;
+    private Button toggle;
+    private FishingFilterScreen filter;
+    private Rect2i filterArea;
+    private Button filterButton;
+    private boolean filterRequested;
+    private ResourceLocation pendingExclusion;
 
-    public AutoFishScreen(ChestMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
-
-        iconList1 = ConfluenceHelper.isLoaded()? List.of(Better_experience.space("confluence","item/fishing_pole/golden_fishing_rod")):
-                List.of(Better_experience.space("minecraft","item/fishing_rod"));
-//        minecraft\textures\gui\sprites\spectator\close.png
-        iconList2 = ConfluenceHelper.isLoaded()? List.of(Better_experience.space("confluence","item/bait/worm")) : List.of(
-                Better_experience.space("minecraft","textures/gui/sprites/spectator/close")
-        );
-        iconList3 = TCHelper.isLoaded()? List.of(Better_experience.space("terra_curios","item/curio/angler_earring")) : List.of(
-                Better_experience.space("minecraft","textures/gui/sprites/spectator/close")
-        );
-
+    public AutoFishScreen(ChestMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title);
+        fishingMenu = (AutoFishMenu) menu;
+        if (AutoFishMenu.equipmentEnabled()) {
+            imageHeight = 248;
+            inventoryLabelY = 154;
+        }
     }
 
-    private final CyclingSlotBackground icon1 = new CyclingSlotBackground(27+ 36);
-    private final CyclingSlotBackground icon2 = new CyclingSlotBackground(28+ 36);
-    private final CyclingSlotBackground icon3 = new CyclingSlotBackground(29+ 36);
-
-    List<ResourceLocation> iconList1;
-    List<ResourceLocation> iconList2;
-    List<ResourceLocation> iconList3;
+    private static boolean running(AutoFishMenu.Status status) {
+        return status == AutoFishMenu.Status.RUNNING || status == AutoFishMenu.Status.WAITING;
+    }
 
     @Override
     protected void init() {
         super.init();
+        filterArea = null;
+        if (filter != null) {
+            int panelWidth = Mth.clamp(width - imageWidth - 2, 138, 178);
+            leftPos = Math.max(0, (width - imageWidth - panelWidth - 2) / 2);
+            int panelX = leftPos + imageWidth + 2;
+            filterArea = new Rect2i(panelX, topPos, panelWidth, imageHeight);
+            filter.init(panelX, topPos, panelWidth, imageHeight);
+        }
+        toggle = addRenderableWidget(Button.builder(Component.empty(), button -> {
+                if (minecraft.gameMode != null) {
+                    int action = running(fishingMenu.status()) ? AutoFishMenu.STOP : AutoFishMenu.START;
+                    minecraft.gameMode.handleInventoryButtonClick(fishingMenu.containerId, action);
+                }
+            })
+            .bounds(leftPos + 118, topPos + 3, 51, 13).build());
+        boolean equipped = AutoFishMenu.equipmentEnabled();
+        filterButton = addRenderableWidget(Button.builder(FishingFilterScreen.text("button").copy()
+            .withColor(filter == null ? 0xFFFFFF : 0xAAFFAA), button -> {
+            if (filter == null) openFilter(null);
+            else closeFilter();
+        }).bounds(leftPos + (equipped ? 118 : 70), topPos + (equipped ? 21 : 3), equipped ? 51 : 46, 13).build());
+        refreshControls();
+    }
 
-        startBt = Button.builder(Component.literal("Start"), p->{
-            if(menu instanceof AutoFishMenu menu){
-                if(menu.access.get(0) == 0) {
-                    ServerBoundPacketC2S.notifyStart();
-                }
-                else if (menu.access.get(0) != 0) {
-//                    PacketDistributor.sendToServer(new ServerBoundPacketC2S(2));
-                    ModUtils.sendToServer(new ServerBoundPacketC2S(2));;
-                }
+    <T extends AbstractWidget> T widget(T widget) {
+        return addRenderableWidget(widget);
+    }
+
+    public List<Rect2i> extraAreas() {
+        return filterArea == null ? List.of() : List.of(filterArea);
+    }
+
+    @Nullable
+    public Rect2i exclusionDropArea() {
+        return filter != null && filter.canAddExclusion() ? filter.exclusionGrid() : null;
+    }
+
+    public void excludeDraggedItem(ItemStack stack) {
+        if (!stack.isEmpty() && filter != null && filter.canAddExclusion()) {
+            filter.exclude(BuiltInRegistries.ITEM.getKey(stack.getItem()));
+        }
+    }
+
+    void closeFilter() {
+        if (filter != null && !filter.saving()) {
+            filter = null;
+            rebuildWidgets();
+        }
+    }
+
+    void reportConflict() {
+        minecraft.player.displayClientMessage(FishingFilterScreen.text("changed"), false);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scanCode, int modifiers) {
+        if (filter != null) {
+            if (key == 256) {
+                closeFilter();
+                return true;
             }
-        }).pos(leftPos + 75, topPos + 3).size(30,13).build();
+            if (key != 258 && filter.handleSearchKey(key, scanCode, modifiers)) return true;
+        }
+        return super.keyPressed(key, scanCode, modifiers);
+    }
 
-        this.addRenderableWidget(startBt);
+    @Override
+    public boolean mouseScrolled(double x, double y, double vertical) {
+        if (filter != null && filter.contains(x, y) && vertical != 0) {
+            filter.scroll(vertical > 0 ? -1 : 1);
+            return true;
+        }
+        return super.mouseScrolled(x, y, vertical);
+    }
 
+    @Override
+    protected boolean hasClickedOutside(double x, double y, int left, int top, int button) {
+        return (filter == null || !filter.contains(x, y)) && super.hasClickedOutside(x, y, left, top, button);
+    }
+
+    private boolean openFilter(ResourceLocation item) {
+        if (filter != null && item != null) {
+            filter.exclude(item);
+            return true;
+        }
+        if (minecraft.gameMode == null || filterRequested) return false;
+        filterRequested = true;
+        pendingExclusion = item;
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, AutoFishMenu.OPEN_FILTER);
+        return true;
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (filter != null && filter.contains(mouseX, mouseY)) {
+            super.mouseClicked(mouseX, mouseY, button);
+            return true;
+        }
+        if (filter != null) setFocused(null);
+        if (button == 2 && hoveredSlot != null && hoveredSlot.index < AutoFishMenu.CATCH_SLOTS
+            && hoveredSlot.hasItem() && isHovering(hoveredSlot.x, hoveredSlot.y, 16, 16, mouseX, mouseY)) {
+            return openFilter(BuiltInRegistries.ITEM.getKey(hoveredSlot.getItem().getItem()));
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
+        var lines = super.getTooltipFromContainerItem(stack);
+        if (hoveredSlot == null || hoveredSlot.index >= AutoFishMenu.CATCH_SLOTS) return lines;
+        var withShortcut = new ArrayList<>(lines);
+        withShortcut.add(FishingFilterScreen.text("shortcut"));
+        return withShortcut;
+    }
+
+    public static void receiveFilter(FishingFilterSnapshotPacket packet) {
+        var minecraft = Minecraft.getInstance();
+        if (minecraft.player == null || minecraft.player.containerMenu.containerId != packet.containerId()) return;
+        if (minecraft.screen instanceof AutoFishScreen screen && screen.filterRequested
+            && packet.result() == FishingFilterSnapshotPacket.Result.OPEN) {
+            screen.filterRequested = false;
+            var item = screen.pendingExclusion;
+            screen.pendingExclusion = null;
+            screen.filter = new FishingFilterScreen(screen, screen.fishingMenu, packet);
+            screen.rebuildWidgets();
+            if (item != null) screen.filter.exclude(item);
+        } else if (minecraft.screen instanceof AutoFishScreen screen && screen.filter != null) {
+            screen.filter.receive(packet);
+        }
     }
 
     @Override
     protected void containerTick() {
-        this.icon1.tick(iconList1);
-        this.icon2.tick(iconList2);
-        this.icon3.tick(iconList3);
+        super.containerTick();
+        refreshControls();
+    }
 
+    private void refreshControls() {
+        filterButton.active = !filterRequested && (filter == null || !filter.saving());
+        var status = fishingMenu.status();
+        boolean running = running(status);
+        toggle.visible = status != AutoFishMenu.Status.PENDING;
+        toggle.active = running || status == AutoFishMenu.Status.READY;
+        toggle.setMessage(Component.translatable(running ? "better_experience.autofish.stop" : "better_experience.autofish.start"));
+        if (toggle.visible) toggle.setTooltip(Tooltip.create(Component.translatable(status.translationKey())));
     }
 
     @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        guiGraphics.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY, 4210752, false);
-        guiGraphics.drawString(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, 4210752, false);
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        if (filter != null) filter.render(graphics);
+        if (AutoFishMenu.equipmentEnabled()) {
+            graphics.blit(EQUIPMENT_TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+            if (running(fishingMenu.status())) graphics.drawString(font,
+                font.plainSubstrByWidth(Component.translatable(fishingMenu.status().translationKey()).getString(), 51),
+                leftPos + 8, topPos + 23, 0x285C31, false);
+            return;
+        }
+        // 原版箱子会重新居中背景，展开筛选栏时需要与槽位共用同一原点。
+        int storageHeight = 17 + menu.getRowCount() * 18;
+        graphics.blit(CHEST_TEXTURE, leftPos, topPos, 0, 0, imageWidth, storageHeight);
+        graphics.blit(CHEST_TEXTURE, leftPos, topPos + storageHeight, 0, 126, imageWidth, 96);
+        if (fishingMenu.showEquipment()) {
+            for (int index = 0; index < AutoFishMenu.EQUIPMENT_COUNT; index++) {
+                var slot = menu.getSlot(AutoFishMenu.EQUIPMENT_MENU_START + index);
+                if (slot.isActive()) {
+                    graphics.blit(CHEST_TEXTURE, leftPos + slot.x - 1, topPos + slot.y - 1, 7, 17, 18, 18);
+                }
+            }
+        }
     }
 
     @Override
-    public void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-
-        super.renderBg(guiGraphics, partialTick, mouseX, mouseY);
-        guiGraphics.blit(Better_experience.space("textures/gui/tri_slots.png"),leftPos+60, topPos-25, 0,0,60,26,60,26);
-
-        guiGraphics.setColor(0.6f,0.6f,0.6f, 0.4f);
-
-        this.icon1.render(this.menu, guiGraphics, partialTick, this.leftPos, this.topPos);
-        this.icon2.render(this.menu, guiGraphics, partialTick, this.leftPos, this.topPos);
-        this.icon3.render(this.menu, guiGraphics, partialTick, this.leftPos, this.topPos);
-        guiGraphics.setColor(1f,1f,1f, 1f);
-
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        String slotKey = null;
+        for (int index = 0; index < AutoFishMenu.EQUIPMENT_COUNT; index++) {
+            var slot = menu.getSlot(AutoFishMenu.EQUIPMENT_MENU_START + index);
+            if (slot.isActive() && !slot.hasItem() && isHovering(slot.x, slot.y, 16, 16, mouseX, mouseY)) {
+                slotKey = switch (index) {
+                    case 0 -> "rod";
+                    case 1 -> "bait";
+                    default -> "accessory";
+                };
+                break;
+            }
+        }
+        if (slotKey != null) {
+            graphics.renderTooltip(font, Component.translatable("better_experience.autofish.slot." + slotKey), mouseX, mouseY);
+        }
     }
-
-
-    @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
-
-        ItemStack pole = menu.getContainer().getItem(27);
-        Item bait = menu.getContainer().getItem(28).getItem();
-        ItemStack curios = menu.getContainer().getItem(29);
-
-        float power = AutoFishManager.computeFishingPower(null, pole, bait, curios);
-
-        guiGraphics.drawString(font, "Power: " + (int) power, leftPos + 10, topPos - 10 , 0xFFFFFFFF);
-
-        guiGraphics.drawString(font, "Remain: " +( (AutoFishMenu)menu).access.get(1), leftPos + 125, topPos - 10 , 0xFFFFFFFF);
-
-    }
-
 }
