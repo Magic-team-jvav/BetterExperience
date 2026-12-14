@@ -1,7 +1,13 @@
 package org.confluence.better_experience.client.buffer;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -26,10 +32,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-// CPU eligibility and shape bounds; GPU instance expansion and pulsing transparency.
+// 仅在可操作方块发生变化时重建原版顶点缓冲。
 final class StaffBlockHighlight {
     private final List<AABB> surfaces = new ArrayList<>();
-    private StaffHighlightInstances instances;
+    private VertexBuffer vertices;
     private StaffSelectionBounds cachedBounds;
     private ClientLevel cachedLevel;
     private ItemStack cachedTool = ItemStack.EMPTY;
@@ -40,8 +46,8 @@ final class StaffBlockHighlight {
     private long cachedTick = Long.MIN_VALUE;
 
     void clear() {
-        if (instances != null) instances.close();
-        instances = null;
+        if (vertices != null) vertices.close();
+        vertices = null;
         surfaces.clear();
         cachedBounds = null;
         cachedLevel = null;
@@ -66,7 +72,7 @@ final class StaffBlockHighlight {
         var fluidSettings = held.getItem() instanceof FluidStaff ? held.get(ModDataComponentTypes.FLUID_STAFF_SETTINGS.get()) : null;
         var selection = held.get(ModDataComponentTypes.STAFF_SELECTION_SHAPE.get());
         long tick = mc.level.getGameTime();
-        if (cachedLevel != mc.level || !bounds.equals(cachedBounds) || tick != cachedTick
+        if (cachedLevel != mc.level || !bounds.equals(cachedBounds) || tick - cachedTick >= 4
             || held.getItem() != cachedStaff
             || !ItemStack.matches(tool, cachedTool)
             || !Objects.equals(settings, cachedSettings)
@@ -82,11 +88,26 @@ final class StaffBlockHighlight {
             cachedTool = tool.copy();
             cachedStaff = held.getItem();
         }
-        if (instances == null) return;
+        if (vertices == null) return;
         int maxSide = Math.max(bounds.max().getX() - bounds.min().getX() + 1,
             Math.max(bounds.max().getY() - bounds.min().getY() + 1,
                 bounds.max().getZ() - bounds.min().getZ() + 1));
-        instances.render(matrix, camera, r, g, b, (float) (1 / Math.max(1, maxSide / 6.0)));
+        float opacity = (float) (0.06 / Math.max(1, maxSide / 6.0));
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.setShaderColor(r / 255f, g / 255f, b / 255f, opacity);
+        try {
+            vertices.bind();
+            vertices.drawWithShader(AABBBuffer.modelView(matrix, camera, bounds), RenderSystem.getProjectionMatrix(), GameRenderer.getPositionColorShader());
+        } finally {
+            VertexBuffer.unbind();
+            RenderSystem.setShaderColor(1, 1, 1, 1);
+            RenderSystem.depthMask(true);
+            RenderSystem.enableDepthTest();
+            RenderSystem.disableBlend();
+        }
     }
 
     private void rebuild(StaffSelectionBounds bounds, StaffMiningTools tools) {
@@ -114,15 +135,28 @@ final class StaffBlockHighlight {
             else for (AABB box : shape.toAabbs()) nextSurfaces.add(box.move(pos).inflate(.002));
         }
         // 两次世界状态检查之间复用显卡上的未改变包围盒。
-        if (nextSurfaces.equals(surfaces)) return;
+        if (bounds.equals(cachedBounds) && nextSurfaces.equals(surfaces)) return;
         surfaces.clear();
         surfaces.addAll(nextSurfaces);
         if (surfaces.isEmpty()) {
-            if (instances != null) instances.close();
-            instances = null;
+            if (vertices != null) vertices.close();
+            vertices = null;
             return;
         }
-        if (instances == null) instances = new StaffHighlightInstances();
-        instances.upload(surfaces, bounds.min());
+        if (vertices == null) vertices = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
+        var builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        var origin = bounds.min();
+        var identity = new Matrix4f();
+        for (var box : surfaces) {
+            AABBBuffer.box(builder, identity, (float) (box.minX - origin.getX()), (float) (box.minY - origin.getY()),
+                (float) (box.minZ - origin.getZ()), (float) (box.maxX - origin.getX()), (float) (box.maxY - origin.getY()),
+                (float) (box.maxZ - origin.getZ()), 255, 255, 255, 255);
+        }
+        vertices.bind();
+        try {
+            vertices.upload(builder.buildOrThrow());
+        } finally {
+            VertexBuffer.unbind();
+        }
     }
 }

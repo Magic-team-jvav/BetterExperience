@@ -208,7 +208,9 @@ public class AutoFishScreen extends ContainerScreen {
                 leftPos + 8, topPos + 23, 0x285C31, false);
             return;
         }
-        super.renderBg(graphics, partialTick, mouseX, mouseY);
+        int storageHeight = 17 + menu.getRowCount() * 18;
+        graphics.blit(CHEST_TEXTURE, leftPos, topPos, 0, 0, imageWidth, storageHeight);
+        graphics.blit(CHEST_TEXTURE, leftPos, topPos + storageHeight, 0, 126, imageWidth, 96);
         if (fishingMenu.showEquipment()) {
             for (int index = 0; index < AutoFishMenu.EQUIPMENT_COUNT; index++) {
                 var slot = menu.getSlot(AutoFishMenu.EQUIPMENT_MENU_START + index);

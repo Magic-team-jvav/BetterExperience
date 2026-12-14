@@ -62,7 +62,7 @@ final class SpaceSelectionOutline {
         RenderSystem.depthMask(false);
         try {
             vertices.bind();
-            vertices.drawWithShader(StaffHighlightInstances.modelViewFor(RenderSystem.getModelViewMatrix(), pose, camera, bounds.min()),
+            vertices.drawWithShader(AABBBuffer.modelView(pose, camera, bounds),
                 RenderSystem.getProjectionMatrix(), GameRenderer.getPositionColorShader());
         } finally {
             VertexBuffer.unbind();

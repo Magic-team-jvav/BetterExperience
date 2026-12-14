@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.*;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -108,7 +109,13 @@ public final class AABBBuffer {
         highlightResumeMillis = 0;
     }
 
-    private static void box(BufferBuilder buffer, Matrix4f matrix,
+    static Matrix4f modelView(Matrix4f pose, Vec3 camera, StaffSelectionBounds bounds) {
+        var origin = bounds.min();
+        return new Matrix4f(RenderSystem.getModelViewMatrix()).mul(pose).translate((float) (origin.getX() - camera.x),
+            (float) (origin.getY() - camera.y), (float) (origin.getZ() - camera.z));
+    }
+
+    static void box(BufferBuilder buffer, Matrix4f matrix,
                             float x1, float y1, float z1, float x2, float y2, float z2,
                             int r, int g, int b, int a) {
         float[][] corners = {{x1, y1, z1}, {x2, y1, z1}, {x2, y2, z1}, {x1, y2, z1},

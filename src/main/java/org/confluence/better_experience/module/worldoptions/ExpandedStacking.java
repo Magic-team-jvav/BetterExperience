@@ -73,15 +73,12 @@ public final class ExpandedStacking {
     }
 
     public static int limit(ItemStack stack, int original) {
-        if (!supports(stack, original)) return original;
         var options = WorldOptions.currentValues();
-        int limit = original;
-        if (options.enabled(WorldOptions.Feature.EXPANDED_STACKS)) {
-            var limits = options.stackLimits();
-            int requested = limits.overrides().getOrDefault(BuiltInRegistries.ITEM.getKey(stack.getItem()), limits.bulkLimit());
-            if (requested > 0) limit = requested;
-        }
-        // 保留已有大堆叠，拆分后的物品按当前设置合并。
-        return Math.max(limit, Math.min(stack.getCount(), MAX_COUNT));
+        if (!options.enabled(WorldOptions.Feature.EXPANDED_STACKS) || !supports(stack, original)) return original;
+
+        // 升级槽位可以容纳多组物品，槽内数量不能决定物品本身的堆叠上限。
+        var limits = options.stackLimits();
+        int requested = limits.overrides().getOrDefault(BuiltInRegistries.ITEM.getKey(stack.getItem()), limits.bulkLimit());
+        return requested > 0 ? requested : original;
     }
 }

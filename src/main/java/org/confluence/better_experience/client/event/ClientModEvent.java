@@ -3,10 +3,12 @@ package org.confluence.better_experience.client.event;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.*;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import org.confluence.better_experience.Better_experience;
 import org.confluence.better_experience.client.StaffKeyMappings;
-import org.confluence.better_experience.client.buffer.StaffHighlightShader;
 import org.confluence.better_experience.client.gui.AmmoChainScreen;
 import org.confluence.better_experience.client.gui.container.AutoFishScreen;
 import org.confluence.better_experience.client.gui.container.PotionBagScreen;
@@ -18,15 +20,9 @@ import org.confluence.better_experience.init.ModBlocks;
 import org.confluence.better_experience.init.ModMenus;
 import org.confluence.better_experience.intergration.OptionalMod;
 
-import java.io.IOException;
 
 @EventBusSubscriber(modid = Better_experience.MODID, value = Dist.CLIENT)
 public class ClientModEvent {
-
-    @SubscribeEvent
-    public static void registerStaffShader(RegisterShadersEvent event) throws IOException {
-        StaffHighlightShader.register(event);
-    }
 
     @SubscribeEvent
     public static void registerFishingRodModel(ModelEvent.RegisterAdditional event) {
