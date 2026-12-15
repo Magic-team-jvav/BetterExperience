@@ -16,13 +16,13 @@ public final class WoodenArrowScreen extends AbstractContainerScreen<WoodenArrow
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.blit(BACKGROUND, leftPos, topPos, 0, 0, imageWidth, 72);
-        graphics.fill(leftPos + 6, topPos + 17, leftPos + 170, topPos + 72, 0xffc6c6c6);
+        graphics.blit(BACKGROUND, leftPos, topPos, 0, 0, imageWidth, 70);
+        graphics.fill(leftPos + 6, topPos + 17, leftPos + 170, topPos + 70, 0xffc6c6c6);
         for (int x : new int[]{27, 49, 71, 130}) {
             graphics.blit(BACKGROUND, leftPos + x - 1, topPos + 46, 7, 17, 18, 18);
         }
         graphics.drawString(font, "→", leftPos + 101, topPos + 51, 0x404040, false);
-        graphics.blit(BACKGROUND, leftPos, topPos + 72, 0, 126, imageWidth, 94);
+        graphics.blit(BACKGROUND, leftPos, topPos + 70, 0, 126, imageWidth, 96);
     }
 
     @Override
