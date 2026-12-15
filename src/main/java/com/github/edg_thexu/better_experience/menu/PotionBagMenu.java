@@ -89,7 +89,7 @@ public class PotionBagMenu extends ChestMenu {
                 }
             });
         }
-        return super.addSlot(new Slot(slot.container, slot.getContainerSlot(), slot.x, slot.y + 25) {
+        return super.addSlot(new Slot(slot.container, slot.getContainerSlot(), slot.x, slot.y + 26) {
             @Override
             public boolean mayPickup(Player player) {
                 return getContainerSlot() != sourceSlot;

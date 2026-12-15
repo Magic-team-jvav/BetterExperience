@@ -355,12 +355,11 @@ public final class ModLanguageProvider extends LanguageProvider {
             "Add the entered tag or regex.\nMatching catches are discarded after you apply.",
             "添加输入的标签或正则。\n点「应用」后，匹配的渔获会被丢弃。");
         addTranslation("better_experience.autofish.filter.invalid_rule", "Invalid tag or regex", "标签或正则格式无效");
-        addTranslation("better_experience.autofish.filter.search", "Search items or IDs", "搜索物品或 ID");
+        addTranslation("better_experience.autofish.filter.search", "Search", "搜索物品或 ID");
         addTranslation("better_experience.autofish.filter.remove", "Remove", "移除");
         addTranslation("better_experience.autofish.filter.exclude", "Exclude", "排除");
-        addTranslation("better_experience.autofish.filter.reset", "Reset defaults", "恢复默认");
+        addTranslation("better_experience.autofish.filter.reset", "Reset", "重置");
         addTranslation("better_experience.autofish.filter.apply", "Apply", "应用");
-        addTranslation("better_experience.autofish.filter.empty", "Search to exclude items.", "搜索物品并加入排除名单。");
         addTranslation("better_experience.autofish.filter.no_results", "No matching items", "没有匹配的物品");
         addTranslation("better_experience.autofish.filter.limit", "You can exclude up to %s items.", "最多可排除 %s 种物品。");
         addTranslation("better_experience.autofish.filter.changed", "Filter changed. Reloaded.", "筛选设置已被修改，已重新加载。");

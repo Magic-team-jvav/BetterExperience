@@ -13,7 +13,6 @@ import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
@@ -24,7 +23,7 @@ import java.util.List;
 
 public class AutoFishScreen extends ContainerScreen {
     private static final ResourceLocation CHEST_TEXTURE = ResourceLocation.withDefaultNamespace("textures/gui/container/generic_54.png");
-    private static final ResourceLocation EQUIPMENT_TEXTURE = Better_experience.space("textures/gui/container/auto_fish.png");
+    static final ResourceLocation EQUIPMENT_TEXTURE = Better_experience.space("textures/gui/container/auto_fish.png");
 
     private final AutoFishMenu fishingMenu;
     private Button toggle;
@@ -40,6 +39,7 @@ public class AutoFishScreen extends ContainerScreen {
         if (AutoFishMenu.equipmentEnabled()) {
             imageHeight = 248;
             inventoryLabelY = 154;
+            titleLabelY = 5;
         }
     }
 
@@ -52,25 +52,26 @@ public class AutoFishScreen extends ContainerScreen {
         super.init();
         filterArea = null;
         if (filter != null) {
-            int panelWidth = Mth.clamp(width - imageWidth - 2, 138, 178);
+            int panelWidth = FishingFilterScreen.WIDTH;
             leftPos = Math.max(0, (width - imageWidth - panelWidth - 2) / 2);
             int panelX = leftPos + imageWidth + 2;
-            filterArea = new Rect2i(panelX, topPos, panelWidth, imageHeight);
-            filter.init(panelX, topPos, panelWidth, imageHeight);
+            filterArea = new Rect2i(panelX, topPos, panelWidth, FishingFilterScreen.HEIGHT);
+            filter.init(panelX, topPos);
         }
+        boolean equipped = AutoFishMenu.equipmentEnabled();
         toggle = addRenderableWidget(Button.builder(Component.empty(), button -> {
                 if (minecraft.gameMode != null) {
                     int action = running(fishingMenu.status()) ? AutoFishMenu.STOP : AutoFishMenu.START;
                     minecraft.gameMode.handleInventoryButtonClick(fishingMenu.containerId, action);
                 }
             })
-            .bounds(leftPos + 118, topPos + 3, 51, 13).build());
-        boolean equipped = AutoFishMenu.equipmentEnabled();
-        filterButton = addRenderableWidget(Button.builder(FishingFilterScreen.text("button").copy()
+            .bounds(leftPos + (equipped ? 141 : 118), topPos + (equipped ? 7 : 3), equipped ? 13 : 51, 13).build());
+        filterButton = addRenderableWidget(Button.builder((equipped ? Component.literal(filter == null ? ">" : "<") : FishingFilterScreen.text("button")).copy()
             .withColor(filter == null ? 0xFFFFFF : 0xAAFFAA), button -> {
             if (filter == null) openFilter(null);
             else closeFilter();
-        }).bounds(leftPos + (equipped ? 118 : 70), topPos + (equipped ? 21 : 3), equipped ? 51 : 46, 13).build());
+        }).bounds(leftPos + (equipped ? 156 : 70), topPos + (equipped ? 7 : 3), equipped ? 13 : 46, 13).build());
+        filterButton.setTooltip(Tooltip.create(FishingFilterScreen.text("button")));
         refreshControls();
     }
 
@@ -193,18 +194,20 @@ public class AutoFishScreen extends ContainerScreen {
         boolean running = running(status);
         toggle.visible = status != AutoFishMenu.Status.PENDING;
         toggle.active = running || status == AutoFishMenu.Status.READY;
-        toggle.setMessage(Component.translatable(running ? "better_experience.autofish.stop" : "better_experience.autofish.start"));
-        if (toggle.visible) toggle.setTooltip(Tooltip.create(Component.translatable(status.translationKey())));
+        Component action = Component.translatable(running ? "better_experience.autofish.stop" : "better_experience.autofish.start");
+        toggle.setMessage(AutoFishMenu.equipmentEnabled() ? Component.literal(running ? "■" : "▶") : action);
+        if (toggle.visible)
+            toggle.setTooltip(Tooltip.create(action.copy().append("\n").append(Component.translatable(status.translationKey()))));
     }
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         if (filter != null) filter.render(graphics);
         if (AutoFishMenu.equipmentEnabled()) {
-            graphics.blit(EQUIPMENT_TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+            graphics.blit(EQUIPMENT_TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 512, 512);
             if (running(fishingMenu.status())) graphics.drawString(font,
-                font.plainSubstrByWidth(Component.translatable(fishingMenu.status().translationKey()).getString(), 51),
-                leftPos + 8, topPos + 23, 0x285C31, false);
+                font.plainSubstrByWidth(Component.translatable(fishingMenu.status().translationKey()).getString(), 98),
+                leftPos + 65, topPos + 24, 0x285C31, false);
             return;
         }
         // 原版箱子会重新居中背景，展开筛选栏时需要与槽位共用同一原点。

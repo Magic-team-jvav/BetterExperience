@@ -24,18 +24,17 @@ import org.mesdag.portlib.network.PortPacketDistributor;
 import java.util.*;
 
 final class FishingFilterScreen {
-    private static final ResourceLocation BACKGROUND = ResourceLocation.withDefaultNamespace("textures/gui/demo_background.png");
-    private static final ResourceLocation CHEST = ResourceLocation.withDefaultNamespace("textures/gui/container/generic_54.png");
+    static final int WIDTH = 112;
+    static final int HEIGHT = 214;
+    private static final int COLUMNS = 5;
+    private static final int SLOT_SIZE = 18;
     private static final Category[] CATEGORIES = AutoFishMenu.equipmentEnabled() ? Category.values()
         : new Category[]{Category.FISH, Category.GEAR, Category.JUNK, Category.OTHER};
-    private static final int GRID_ROWS = 3;
+    private static final int GRID_ROWS = 6;
     private final AutoFishScreen parent;
     private final Map<FishingExclusionRule, List<ItemStack>> ruleIcons = new HashMap<>();
     private final Font font;
-    private int width;
-    private int height;
     private int gridY;
-    private int columns;
     private LiveSearchBox search;
     private final AutoFishMenu menu;
     private final Button[] categoryButtons = new Button[CATEGORIES.length];
@@ -83,58 +82,63 @@ final class FishingFilterScreen {
         return Component.translatable("better_experience.autofish.filter." + key, arguments);
     }
 
-    void init(int left, int top, int width, int height) {
+    void init(int left, int top) {
         this.left = left;
         this.top = top;
-        this.width = width;
-        this.height = height;
-        gridY = top + height - 94;
-        columns = (width - 12) / 18;
-        entries = new Button[columns * GRID_ROWS];
+        gridY = top + 85;
+        entries = new Button[COLUMNS * GRID_ROWS];
         int perRow = CATEGORIES.length / 2;
-        int stride = (width - 12) / perRow;
-        int rowHeight = (height - 160) / 2;
+        int stride = (WIDTH - 14 + 2) / perRow;
+        int buttonWidth = stride - 2;
+        int startX = left + (WIDTH - (perRow * stride - 2)) / 2;
         for (int i = 0; i < CATEGORIES.length; i++) {
             Category category = CATEGORIES[i];
             ItemStack icon = icon(category);
-            categoryButtons[i] = parent.widget(new Button(left + 8 + i % perRow * stride,
-                top + 22 + i / perRow * rowHeight, stride - 3, rowHeight - 3, text(category.key()), button -> {
+            categoryButtons[i] = parent.widget(new Button(startX + i % perRow * stride,
+                top + 18 + i / perRow * 20, buttonWidth, 18, text(category.key()), button -> {
                 saved = false;
                 draft = draft.toggle(category);
                 refreshControls();
             }, supplier -> supplier.get()) {
                 @Override
-                protected void renderWidget(GuiGraphics g, int mx, int my, float partial) {
-                    boolean keep = draft.keeps(category);
-                    int state = !keep ? 0 : isHoveredOrFocused() ? 2 : 1;
-                    g.blitNineSliced(WIDGETS_LOCATION, getX(), getY(), getWidth(), getHeight(), TEXTURE_BORDER_X, TEXTURE_BORDER_Y,
-                        TEXTURE_WIDTH, TEXTURE_HEIGHT, 0, TEXTURE_Y_OFFSET + state * TEXTURE_HEIGHT);
-                    int center = getX() + getWidth() / 2;
-                    int contentY = getY() + (getHeight() - 27) / 2;
-                    g.renderItem(icon, center - 8, contentY);
-                    g.drawCenteredString(font, font.plainSubstrByWidth(getMessage().getString(), getWidth() - 2),
-                        center, contentY + 18, keep ? 0xFFFFFF : 0xFF9999);
-                    if (!keep) g.drawString(font, "x", getX() + getWidth() - 8, getY() + 2, 0xFF9999);
+                public void renderString(GuiGraphics g, Font font, int color) {
+                    g.renderItem(icon, getX() + (getWidth() - 16) / 2, getY() + (getHeight() - 16) / 2);
+                    // 保留原版按钮的悬停边框，丢弃时只压暗内部和图标，仍可点击恢复。
+                    if (!draft.keeps(category)) {
+                        g.fill(getX() + 1, getY() + 1, getX() + getWidth() - 1, getY() + getHeight() - 1, 200, 0x88000000);
+                    }
                 }
             });
         }
-        search = parent.widget(new LiveSearchBox(font, left + 8, gridY - 21, width - 54, 16,
+        search = parent.widget(new LiveSearchBox(font, left + 10, top + 73, 80, 9,
             text("search"), query, value -> {
             query = value;
             first = 0;
             rebuildResults();
         }));
+        search.setBordered(false);
         search.setMaxLength(FishingExclusionRule.MAX_LENGTH);
         search.setHint(text("search"));
         search.setTooltip(Tooltip.create(text("search_help")));
-        ruleButton = parent.widget(Button.builder(text("rule"), button -> {
+        ruleButton = parent.widget(new Button(left + 94, top + 71, 11, 11, text("rule"), button -> {
             draft = draft.toggleRule(typedRule);
             saved = false;
             search.setValue("");
-        }).bounds(left + width - 43, gridY - 21, 35, 16).build());
+        }, supplier -> supplier.get()) {
+            @Override
+            protected void renderWidget(GuiGraphics g, int mx, int my, float partial) {
+                sprite(g, getX(), getY(), isHoveredOrFocused() && active ? 302 : 290, 24, 11, 11);
+                if (typedRule != null && draft.rules().contains(typedRule)) {
+                    g.drawString(font, "-", getX() + 3, getY() + 2, 0xFFFFFF, false);
+                } else {
+                    sprite(g, getX(), getY(), 377, 0, 11, 11);
+                }
+            }
+        });
+
         for (int i = 0; i < entries.length; i++) {
             int index = i;
-            entries[i] = parent.widget(new Button(gridX(i), gridY + i / columns * 18, 18, 18, Component.empty(), button -> {
+            entries[i] = parent.widget(new Button(gridX(i), gridY + i / COLUMNS * SLOT_SIZE, SLOT_SIZE, SLOT_SIZE, Component.empty(), button -> {
                 saved = false;
                 CatchItem item = results.get(first + index);
                 draft = item.rule() != null ? draft.toggleRule(item.rule())
@@ -148,28 +152,28 @@ final class FishingFilterScreen {
                     if (icon.isEmpty()) g.drawString(font, "?", getX() + 6, getY() + 5, 0xFFFFFF);
                     else g.renderItem(icon, getX() + 1, getY() + 1);
                     if (isHoveredOrFocused() || !query.isBlank() && draft.excludedItems().contains(item.id()))
-                        g.renderOutline(getX(), getY(), 18, 18, isHoveredOrFocused() ? 0xFFFFFFFF : 0xFFFF7777);
+                        g.renderOutline(getX(), getY(), getWidth(), 18, isHoveredOrFocused() ? 0xFFFFFFFF : 0xFFFF7777);
                 }
             });
         }
-        int bottom = top + height - 23;
+        int bottom = top + 196;
         reset = parent.widget(Button.builder(text("reset"), button -> {
             saved = false;
             draft = FishingCatchFilter.DEFAULT;
             rebuildResults();
-        }).bounds(left + 7, bottom, width - 90, 15).build());
+        }).bounds(left + 7, bottom, 31, 13).build());
         previous = parent.widget(Button.builder(Component.literal("<"), button -> scroll(-1))
-            .bounds(left + width / 2 - 43, gridY + GRID_ROWS * 18 + 2, 16, 14).build());
+            .bounds(left + 61, top + 58, 12, 11).build());
         next = parent.widget(Button.builder(Component.literal(">"), button -> scroll(1))
-            .bounds(left + width / 2 + 27, gridY + GRID_ROWS * 18 + 2, 16, 14).build());
+            .bounds(left + 93, top + 58, 12, 11).build());
         cancel = parent.widget(Button.builder(Component.translatable("gui.cancel"), button -> parent.closeFilter())
-            .bounds(left + width - 80, bottom, 35, 15).build());
+            .bounds(left + 41, bottom, 31, 13).build());
         apply = parent.widget(Button.builder(text("apply"), button -> {
             saving = true;
             saved = false;
             refreshControls();
             PortPacketDistributor.sendToServer(new FishingFilterApplyPacket(menu.containerId, revision, draft));
-        }).bounds(left + width - 42, bottom, 35, 15).build());
+        }).bounds(left + 74, bottom, 31, 13).build());
         rebuildResults();
     }
 
@@ -185,11 +189,11 @@ final class FishingFilterScreen {
     }
 
     private int gridX(int i) {
-        return left + (width - columns * 18) / 2 + i % columns * 18;
+        return left + (WIDTH - COLUMNS * SLOT_SIZE) / 2 + i % COLUMNS * SLOT_SIZE;
     }
 
     Rect2i exclusionGrid() {
-        return new Rect2i(gridX(0), gridY, columns * 18, GRID_ROWS * 18);
+        return new Rect2i(gridX(0), gridY, COLUMNS * SLOT_SIZE, GRID_ROWS * SLOT_SIZE);
     }
 
     boolean canAddExclusion() {
@@ -278,7 +282,7 @@ final class FishingFilterScreen {
         boolean existingRule = typedRule != null && draft.rules().contains(typedRule);
         ruleButton.active = !saving && typedRule != null && (existingRule || draft.rules().size() < FishingCatchFilter.MAX_RULES);
         ruleButton.setMessage(text(existingRule ? "remove" : "rule"));
-        ruleButton.setTooltip(Tooltip.create(text(ruleQuery && typedRule == null ? "invalid_rule" : "rule_help")));
+        ruleButton.setTooltip(Tooltip.create(text(existingRule ? "remove" : ruleQuery && typedRule == null ? "invalid_rule" : "rule_help")));
         apply.setMessage(text(saved ? "saved" : "apply"));
         apply.active = !saving && !draft.equals(initial);
         reset.active = !saving && !draft.equals(FishingCatchFilter.DEFAULT);
@@ -312,26 +316,32 @@ final class FishingFilterScreen {
     }
 
     boolean contains(double x, double y) {
-        return x >= left && x < left + width && y >= top && y < top + height;
+        return x >= left && x < left + WIDTH && y >= top && y < top + HEIGHT;
+    }
+
+    private static void sprite(GuiGraphics g, int x, int y, int u, int v, int width, int height) {
+        g.blit(AutoFishScreen.EQUIPMENT_TEXTURE, x, y, u, v, width, height, 512, 512);
     }
 
     void render(GuiGraphics g) {
-        g.blitNineSliced(BACKGROUND, left, top, width, height, 4, 248, 166, 0, 0);
-        g.fill(left + 4, top + 4, left + width - 4, top + height - 4, 0xFF303030);
-        g.drawString(font, text("title"), left + 8, top + 8, 0xFFFFFF);
+        // 侧栏底图的第二列偏宽，保留原边框，复用主面板连续的标准槽位。
+        sprite(g, left, top, 177, 0, WIDTH, HEIGHT);
+        int gridHeight = GRID_ROWS * SLOT_SIZE;
+        g.fill(left + 7, gridY, left + WIDTH - 7, gridY + gridHeight, 0xFFC6C6C6);
+        sprite(g, gridX(0), gridY, 7, 45, COLUMNS * SLOT_SIZE, gridHeight);
+        sprite(g, left + 7, top + 71, 290, search.isFocused() ? 12 : 0, 86, 11);
+        g.drawString(font, text("title"), left + 7, top + 6, 0x404040, false);
         int discarded = 0;
         for (Category category : CATEGORIES) if (!draft.keeps(category)) discarded++;
         Component state = text("discard").copy().append(" " + discarded);
-        g.drawString(font, state, left + width - 8 - font.width(state), top + 8, 0xFF9999);
-        g.drawString(font, text("excluded_items"), left + 8, gridY - 34, 0xFFFFFF);
-        String count = Integer.toString(draft.excludedItems().size() + draft.rules().size());
-        g.drawString(font, count, left + width - 8 - font.width(count), gridY - 34, 0xFFFFFF);
-        for (int i = 0; i < entries.length; i++)
-            g.blit(CHEST, gridX(i), gridY + i / columns * 18, 7, 17, 18, 18);
-        if (pages() > 1) g.drawCenteredString(font, (first / entries.length + 1) + "/" + pages(),
-            left + width / 2, gridY + GRID_ROWS * 18 + 5, 0xFFFFFF);
-        else if (results.isEmpty())
-            g.drawCenteredString(font, text(query.isBlank() ? "empty" : ruleQuery && typedRule == null ? "invalid_rule" : "no_results"),
-                left + width / 2, gridY + GRID_ROWS * 18 + 5, 0xCCCCCC);
+        g.drawString(font, state, left + 105 - font.width(state), top + 6, 0x883333, false);
+        Component label = text("excluded_items");
+        g.drawString(font, font.plainSubstrByWidth(label.getString(), pages() > 1 ? 53 : 96), left + 7, top + 60, 0x404040, false);
+        if (pages() > 1) {
+            String page = Integer.toString(first / entries.length + 1);
+            g.drawString(font, page, left + 83 - font.width(page) / 2, top + 60, 0x404040, false);
+        } else if (!query.isBlank() && results.isEmpty()) {
+            g.drawCenteredString(font, text(ruleQuery && typedRule == null ? "invalid_rule" : "no_results"), left + WIDTH / 2, gridY + 50, 0xFFFFFF);
+        }
     }
 }

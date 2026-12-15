@@ -98,7 +98,7 @@ public class AutoFishMenu extends ChestMenu {
         this.access = pAccess;
         for (int index = 0; index < EQUIPMENT_COUNT; index++) {
             int equipment = index;
-            addSlot(new Slot(container, ROD_SLOT + index, 62 + index * 18, equipmentEnabled() ? 15 : -16) {
+            addSlot(new Slot(container, ROD_SLOT + index, 8 + index * 18, equipmentEnabled() ? 16 : -16) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     if (!equipmentEnabled()) return false;
@@ -131,7 +131,11 @@ public class AutoFishMenu extends ChestMenu {
     @Override
     protected @NotNull Slot addSlot(Slot slot) {
         int index = slots.size();
-        int y = slot.y + (equipmentEnabled() && index < EQUIPMENT_MENU_START ? 26 : 0);
+        // 装备面板中渔获和背包首行的物品起点分别为 46 和 166。
+        int y = slot.y;
+        if (equipmentEnabled() && index < EQUIPMENT_MENU_START) {
+            y += index < CATCH_SLOTS ? 28 : 27;
+        }
         if (index < CATCH_SLOTS) {
             return super.addSlot(new Slot(slot.container, slot.getContainerSlot(), slot.x, y) {
                 @Override
