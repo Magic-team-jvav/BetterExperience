@@ -1,5 +1,6 @@
 package com.github.edg_thexu.better_experience.block;
 
+import com.github.edg_thexu.better_experience.config.CommonConfig;
 import com.github.edg_thexu.better_experience.init.ModBlocks;
 import com.github.edg_thexu.better_experience.intergration.confluence.ConfluenceCoins;
 import net.minecraft.core.BlockPos;
@@ -169,8 +170,10 @@ public class AutoSellBlock extends BaseEntityBlock {
         }
 
         private static void sell(Level level, BlockPos pos, BlockState state, AutoSellBlockEntity machine) {
-            if (!(level instanceof ServerLevel server) || level.getGameTime() % 64 != 0 || machine.owner == null || machine.goods.isEmpty())
-                return;
+            if (!(level instanceof ServerLevel server) || machine.owner == null) return;
+            // 按位置错开结算，避免大量机器在同一刻集中扫描库存。
+            int interval = CommonConfig.AUTO_SELL_INTERVAL.get();
+            if ((server.getGameTime() + pos.hashCode()) % interval != 0 || machine.goods.isEmpty()) return;
             Player seller = server.getServer().getPlayerList().getPlayer(machine.owner);
             if (seller != null) sellStack(machine.goods, seller);
         }

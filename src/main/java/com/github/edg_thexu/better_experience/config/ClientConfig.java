@@ -9,9 +9,8 @@ public class ClientConfig {
 
     public static ForgeConfigSpec init(ForgeConfigSpec.Builder BUILDER){
 
-        SHOW_OUTLINES = BUILDER
-            .comment("显示法杖选区轮廓。")
-                .define("show_outlines", true);
+        SHOW_OUTLINES = BUILDER.translation("better_experience.configuration.show_outlines")
+            .define("show_outlines", true);
 
 
         SPEC = BUILDER.build();

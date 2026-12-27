@@ -61,6 +61,15 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.stack_settings.no_results", "No matching items", "没有匹配的物品");
         addTranslation("better_experience.world_options.wooden_arrow_table", "Fletching table arrow recipe: %s", "制箭台木箭配方：%s");
         addTranslation("better_experience.world_options.wooden_arrow_table_help", "Without Confluence, craft 20 arrows at a fletching table with 1 feather, 5 sticks and 1 flint.", "未安装汇流来世时，用制箭台将 1 根羽毛、5 根木棍和 1 个燧石制成 20 支箭。");
+        addTranslation("better_experience.configuration.quick_jei_fetch_distance", "JEI ingredient search radius", "JEI 补料搜索半径");
+        addTranslation("better_experience.configuration.quick_jei_fetch_distance.tooltip", "Search radius in blocks for JEI recipe transfers.", "使用 JEI 补料时搜索附近容器的半径，单位为格。");
+        addTranslation("better_experience.configuration.block_break_speed_multiplier", "Block breaking speed multiplier", "方块破坏速度倍率");
+        addTranslation("better_experience.configuration.block_break_speed_multiplier.tooltip", "Multiply block breaking speed by this value. Set to 1 for normal speed.", "设置方块破坏速度倍率，1 为正常速度。");
+        addTranslation("better_experience.configuration.Machines", "Machines", "机器");
+        addTranslation("better_experience.configuration.auto_fish_interval", "Fishing interval (ticks)", "自动钓鱼机收竿间隔（刻）");
+        addTranslation("better_experience.configuration.auto_fish_interval.tooltip", "Fixed time between casts in ticks. 20 ticks equal one second. Applies from the next cast.", "每次抛竿到收竿的固定时长，20 刻为 1 秒。修改后从下一次抛竿生效。");
+        addTranslation("better_experience.configuration.auto_sell_interval", "Vending machine sale interval (ticks)", "自动贩卖机出售间隔（刻）");
+        addTranslation("better_experience.configuration.auto_sell_interval.tooltip", "Time between stack sales in ticks. 20 ticks equal one second.", "自动贩卖机每次出售一组商品的间隔，20 刻为 1 秒。");
         addTranslation("better_experience.configuration.rare_drop_pity", "Cumulative rare drop pity", "稀有掉落累计保底");
         addTranslation("better_experience.configuration.rare_drop_pity.tooltip", "Accumulate rare hostile drops and treasure bag rewards by their base chances. Collected rewards stop accumulating until the eligible set is complete. Saved per player; server setting applies.", "敌怪及宝藏袋的稀有物品按基础概率累计；掉落后停止累计，当前可掉落物品集齐后重置。按玩家记录，以服务端设置为准。");
         addTranslation("better_experience.anti_rage.prompt.toggle", "Anti-Rage: %s", "防急眼模式：%s");
@@ -304,6 +313,7 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.tooltip.star_boom_staff.info", "Carried picks/drills set mining power", "随身镐与钻头决定镐力");
         addTranslation("better_experience.tooltip.magic_boom_staff.mana", "1 mana per 8 blocks, rounded up", "每 8 格消耗 1 点魔力，向上取整");
         addTranslation("better_experience.configuration.potion_bag_effect_count", "Potions per type for a permanent bag effect", "药水袋常驻效果所需数量");
+        addTranslation("better_experience.configuration.potion_bag_effect_count.tooltip", "Number of identical potions needed in the bag to sustain an effect without consuming them.", "药水袋中同种药水达到此数量后，可持续获得对应效果，不消耗药水。");
         addTranslation("better_experience.potion_bag.capacity", "Potion types: %s/%s (expands automatically)", "已收纳 %s/%s 种药水（自动扩容）");
         addTranslation("better_experience.potion_bag.effect_on", "Effect: On", "药效：开启");
         addTranslation("better_experience.potion_bag.effect_off", "Effect: Off", "药效：关闭");
@@ -378,24 +388,36 @@ public final class ModLanguageProvider extends LanguageProvider {
         addTranslation("better_experience.anti_rage.protection", "Respawn protection for %s seconds.", "获得 %s 秒重生保护。");
 
         addTranslation("better_experience.configuration.show_outlines", "Show spell staff selection outlines", "显示法杖选区轮廓");
+        addTranslation("better_experience.configuration.show_outlines.tooltip", "Highlight the area selected with a wand.", "高亮显示魔杖选中的区域。");
         addTranslation("better_experience.configuration.auto_potion_open", "Sustained effects from carried potions", "随身药水常驻");
+        addTranslation("better_experience.configuration.auto_potion_open.tooltip", "Apply potion effects automatically when you carry enough potions, without consuming them.", "携带足量同种药水时自动获得效果，不消耗药水。");
         addTranslation("better_experience.configuration.auto_potion_stack_size", "Potions needed for a sustained effect", "随身药水常驻所需数量");
+        addTranslation("better_experience.configuration.auto_potion_stack_size.tooltip", "Minimum stack size for automatic potion effects.", "自动获得药效所需的同种药水数量。");
 
         addTranslation("better_experience.configuration.instantly_drink", "Instantly Drink", "瞬间喝药");
+        addTranslation("better_experience.configuration.instantly_drink.tooltip", "Skip the drinking delay when using potions.", "使用药水时立即喝下，无需等待。");
         addTranslation("better_experience.configuration.ammo_saver_stack_size", "Ammo saver threshold (0: automatic)", "弹药免耗阈值（0 表示自动）");
+        addTranslation("better_experience.configuration.ammo_saver_stack_size.tooltip", "Ammo stacks at or above this size are not consumed. Set to 0 for 64 normally or 100 with expanded stacks.", "单组弹药达到此数量后免消耗。设为 0 时普通堆叠需要 64 个，扩展堆叠需要 100 个。");
         addTranslation("better_experience.configuration.no_consume_summoner", "Keep boss summoning items", "保留首领召唤物品");
+        addTranslation("better_experience.configuration.no_consume_summoner.tooltip", "Keep the summoning item after summoning a boss.", "召唤首领后保留召唤物品。");
         addTranslation("better_experience.configuration.no_natural_monsters_during_boss", "No Natural Monsters During Boss Fights", "首领战期间限制自然刷怪");
         addTranslation("better_experience.configuration.no_natural_monsters_during_boss.tooltip", "Prevent natural hostile spawns within 192 blocks of a living boss. Existing mobs, boss minions, spawners and passive mobs are unaffected. The server setting applies in multiplayer.", "阻止存活首领周围 192 格内自然刷新的敌怪。保留已有怪物、首领召唤的随从、刷怪笼和友好生物；联机时以服务器配置为准。");
         addTranslation("better_experience.configuration.stone_sapling_tree_no_strict", "Relax gem tree growth requirements", "放宽宝石树生长条件");
+        addTranslation("better_experience.configuration.stone_sapling_tree_no_strict.tooltip", "Allow stone saplings to grow under less restrictive conditions.", "放宽石树苗自然生长所需的条件。");
         addTranslation("better_experience.configuration.fill_life_on_respawn", "Restore full health on respawn", "重生时回满生命值");
+        addTranslation("better_experience.configuration.fill_life_on_respawn.tooltip", "Restore full health when you respawn.", "重生时恢复全部生命值。");
         addTranslation("better_experience.configuration.herb_growth_no_strict", "Relax herb growth requirements", "放宽草药生长条件");
+        addTranslation("better_experience.configuration.herb_growth_no_strict.tooltip", "Allow herbs to bloom under less restrictive conditions.", "放宽草药开花所需的条件。");
         addTranslation("better_experience.configuration.valid_bonemeal_target", "Allow bone meal on gem saplings", "允许用骨粉催熟宝石树苗");
+        addTranslation("better_experience.configuration.valid_bonemeal_target.tooltip", "Allow bone meal to speed up growth on supported plants.", "允许用骨粉催熟支持的植物。");
         addTranslation("better_experience.configuration.forbidden_magic_boom_staff", "Disable the Magic Boom Staff", "禁用法爆魔杖");
+        addTranslation("better_experience.configuration.forbidden_magic_boom_staff.tooltip", "Prevent players from using the Magic Boom Staff.", "禁止使用法爆魔杖。");
         addTranslation("better_experience.configuration.auto_save_money", "Automatically store coins in the Piggy Bank", "自动将钱币存入猪猪存钱罐");
         addTranslation("better_experience.configuration.auto_save_money.tooltip", "Carry a Piggy Bank to store coins from your inventory automatically.", "随身携带猪猪存钱罐时，自动存入普通物品栏里的钱币。");
         addTranslation("better_experience.jei.nearby_transfer.tooltip", "Uses your inventory first, then tries nearby chests and barrels for missing ingredients.", "优先使用背包材料，缺少时尝试从附近的箱子和木桶补齐。");
         addTranslation("better_experience.jei.nearby_transfer.failed", "Could not fill the recipe. Check your materials and leave room in your inventory for the current ingredients.", "无法填入配方。请检查材料，并在背包中留出空间收回合成格里的物品。");
         addTranslation("better_experience.configuration.quick_jei_fetch", "Fill JEI recipes from nearby containers", "JEI 从附近容器补料");
+        addTranslation("better_experience.configuration.quick_jei_fetch.tooltip", "Use nearby chests and barrels to supply missing ingredients during JEI recipe transfers.", "使用 JEI 转移配方时，从附近的箱子和木桶补齐缺少的材料。");
 
         addTranslation("better_experience.info.forbidden_magic_boom_staff", "The Magic Boom Staff is disabled in this world. Enable it in the item settings.", "当前世界已禁用法爆魔杖，可在模组的物品设置中启用。");
 

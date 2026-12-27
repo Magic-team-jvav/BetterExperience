@@ -28,6 +28,6 @@ side = "BOTH"
 [[dependencies."${mod_id}"]]
 modId = "portlib"
 mandatory = true
-versionRange = "[1.3.4,)"
+versionRange = "[${portlib_version},)"
 ordering = "AFTER"
 side = "BOTH"

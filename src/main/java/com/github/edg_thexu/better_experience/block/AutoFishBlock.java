@@ -1,6 +1,7 @@
 package com.github.edg_thexu.better_experience.block;
 
 import com.github.edg_thexu.better_experience.Better_experience;
+import com.github.edg_thexu.better_experience.config.CommonConfig;
 import com.github.edg_thexu.better_experience.init.ModBlocks;
 import com.github.edg_thexu.better_experience.intergration.OptionalMod;
 import com.github.edg_thexu.better_experience.intergration.confluence.ConfluenceEvents;
@@ -305,8 +306,7 @@ public class AutoFishBlock extends BaseEntityBlock {
             Direction facing = getBlockState().getValue(FACING);
             float startYaw = cycle == null ? 180 - facing.toYRot() : cycle.landingYaw(worldPosition);
             Vec3 landing = chooseLanding(level, facing);
-            setCycle(new FishingCycle(rod.copy(), equippedBobber(), level.getGameTime(),
-                20 * (12 + level.random.nextInt(13)), landing, startYaw));
+            setCycle(new FishingCycle(rod.copy(), equippedBobber(), level.getGameTime(), CommonConfig.AUTO_FISH_INTERVAL.get(), landing, startYaw));
         }
 
         private Vec3 chooseLanding(ServerLevel level, Direction facing) {
