@@ -27,6 +27,7 @@ import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.items.wrapper.InvWrapper;
+import org.confluence.better_experience.config.CommonConfig;
 import org.confluence.better_experience.init.ModBlocks;
 import org.confluence.better_experience.intergration.confluence.ConfluenceCoins;
 import org.confluence.mod.common.component.ValueComponent;
@@ -153,8 +154,9 @@ public class AutoSellBlock extends BaseEntityBlock {
         }
 
         private static void sell(Level level, BlockPos pos, BlockState state, AutoSellBlockEntity machine) {
-            if (!(level instanceof ServerLevel server) || level.getGameTime() % 64 != 0 || machine.owner == null || machine.goods.isEmpty())
-                return;
+            if (!(level instanceof ServerLevel server) || machine.owner == null) return;
+            int interval = CommonConfig.AUTO_SELL_INTERVAL.get();
+            if ((server.getGameTime() + pos.hashCode()) % interval != 0 || machine.goods.isEmpty()) return;
             Player seller = server.getServer().getPlayerList().getPlayer(machine.owner);
             if (seller != null) sellStack(machine.goods, seller);
         }

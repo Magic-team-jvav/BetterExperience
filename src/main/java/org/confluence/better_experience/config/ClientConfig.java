@@ -13,8 +13,7 @@ public class ClientConfig {
     public static ModConfigSpec init() {
         final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
-        SHOW_OUTLINES = BUILDER
-            .comment("显示轮廓。")
+        SHOW_OUTLINES = BUILDER.translation("better_experience.configuration.show_outlines")
             .define("show_outlines", true);
 
 

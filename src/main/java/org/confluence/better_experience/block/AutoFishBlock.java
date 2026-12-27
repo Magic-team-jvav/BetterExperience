@@ -41,6 +41,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import org.confluence.better_experience.Better_experience;
+import org.confluence.better_experience.config.CommonConfig;
 import org.confluence.better_experience.init.ModBlocks;
 import org.confluence.better_experience.intergration.OptionalMod;
 import org.confluence.better_experience.menu.AutoFishMenu;
@@ -319,8 +320,7 @@ public class AutoFishBlock extends BaseEntityBlock {
             Direction facing = getBlockState().getValue(FACING);
             float startYaw = cycle == null ? 180 - facing.toYRot() : cycle.landingYaw(worldPosition);
             Vec3 landing = chooseLanding(level, facing);
-            setCycle(new FishingCycle(rod.copy(), equippedBobber(), level.getGameTime(),
-                20 * (12 + level.random.nextInt(13)), landing, startYaw));
+            setCycle(new FishingCycle(rod.copy(), equippedBobber(), level.getGameTime(), CommonConfig.AUTO_FISH_INTERVAL.get(), landing, startYaw));
         }
 
         private Vec3 chooseLanding(ServerLevel level, Direction facing) {
